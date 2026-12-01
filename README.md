@@ -15,7 +15,7 @@ DroneCommander is a browser-based 3D drone playground. Practise flying, try shor
 1. Open the local app and choose **Free Flight**. **Flight Field** opens by default.
 2. Click **Take off**. Use **W/S** to climb or descend, **A/D** to yaw, and the **arrow keys** to move relative to the aircraft. Release the controls to brake toward hover.
 3. Try **Fixed observer** to practise steering as the drone turns toward you, and **Onboard (FPV)** to see from the nose. Click **Land** or **Reset** to start another flight.
-4. Choose **Flight Academy** to practise hovering, orientation, square flight, gates, and precision landing. Start with **Takeoff & landing** and repeat it to improve your local personal best.
+4. Choose **Flight Academy** to practise hovering, orientation, square flight, gates, and precision landing. Start with **Takeoff & landing**. After saving a personal-best flight with a recorded track, turn on **Show best-run ghost** to compare your next attempt.
 5. Use **Open Blockly example** in a lesson to program the flight. Save your current workspace first if you want to keep it. Try the [Python Lab square](docs/python-lab.md) to see the same idea in code.
 
 Free Flight and Flight Academy use Mode 2 by default for standard gamepads and touch sticks. Use **Controls** to change keyboard bindings, swap or reverse gamepad axes, and show or hide the touch sticks. The browser remembers these settings. The on-screen buttons handle takeoff, landing, and reset. Centre the gamepad after a reset or loss of focus to resume movement.
@@ -25,7 +25,7 @@ Training telemetry is simulated. The training modes use metres, seconds, and clo
 ## Features
 
 - **Free Flight** with keyboard and standard gamepad control, acceleration, braking toward hover, and chase, observer, and onboard views.
-- **Flight Academy** with six lessons, collision and accuracy feedback, quick retries, and local personal bests.
+- **Flight Academy** with six lessons, collision and accuracy feedback, quick retries, local personal bests, and an optional best-run ghost.
 - **Python Lab** with an isolated worker, bounded flight scripts, simulated telemetry, and synthetic camera frames. The vision examples detect a marker, follow a line, and guide a landing.
 - **Visual programming** with Blockly blocks for logic, loops, math, variables, functions, flow, sensors, and drone commands.
 - **3D simulation** powered by Three.js, with terrain-aware takeoff and landing behavior.

@@ -257,6 +257,20 @@ kbd {
     background: var(--surface);
 }
 
+.academy-ghost-toggle {
+    margin-block: 12px 4px;
+}
+
+.lab-sidebar .academy-ghost-toggle label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.academy-ghost-status {
+    color: var(--muted);
+}
+
 #pythonSource {
     box-sizing: border-box;
     resize: vertical;

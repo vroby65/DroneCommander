@@ -50,7 +50,13 @@ Node tests cover frame orientation, pixel coordinates, synthetic color detection
 
 ## Follow-on · Touch controls and input mappings
 
-Chrome verified keyboard and gamepad remapping, saved preferences after reload, defaults restoration, and neutral input after gamepad disconnect. Mobile Chrome emulation verified movement with the on-screen sticks, touch cancellation, and hiding the sticks. Physical touchscreen and gamepad checks remain open.
+Local and GitHub Pages Chrome runs verified keyboard and gamepad remapping, saved preferences after reload, defaults restoration, and neutral input after gamepad disconnect. Mobile Chrome emulation verified movement with the on-screen sticks, touch cancellation, and hiding the sticks. Physical touchscreen and gamepad checks remain open.
+
+## Follow-on · Academy best-run ghost
+
+The Academy stores a bounded flight track with a new personal best. The comparison aircraft is opt-in for a retry. It follows the recorded position and heading independently of the learner’s aircraft and collision checks. Earlier scores without a track remain readable.
+
+Node tests cover bounded recording, interpolation, older records, opt-in playback, and cleanup across modes. Chrome verified that a scored track persisted across reload and that the ghost moved independently during the next attempt. Toggling the ghost off or leaving the Academy cleared it from view.
 
 ## Attribution and asset provenance
 

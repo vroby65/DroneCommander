@@ -11,6 +11,8 @@ No build step or package installation is required. Serve the repository with
   `css/control-settings.css` styles the remapping panel and Mode 2 sticks.
 - `js/flight-academy.js` owns lesson scoring. `js/python-lab.js` runs in a
   Worker and dispatches validated simulator commands through `js/lab-ui.js`.
+- `js/academy-ghost.js` records bounded best-flight tracks and renders the
+  independent comparison aircraft during retries.
 - `js/flight-art.js` provides training-mode visuals, and `css/lab.css`
   styles the shared controls and mode-specific layout.
 - `js/simulated-camera.js` renders bounded camera frames for Python Lab.

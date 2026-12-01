@@ -1,6 +1,7 @@
 (function () {
     'use strict';
 
+    const ghost = typeof module === 'object' && module.exports ? require('./academy-ghost.js') : window.AcademyGhost;
     const STORAGE_KEY = 'droneCommanderAcademyBests';
     const FIELD = 'campo.json';
     const HOVER_HEIGHT = 0.32;
@@ -86,6 +87,7 @@
 
     function createAttempt(id) {
         const lesson = lessons[id];
+        const recording = ghost?.createReplayTrack();
         let elapsed = 0;
         let progress = 0;
         let hoverSeconds = 0;
@@ -112,6 +114,8 @@
                 score = Math.round(100 * Math.max(0, 1 - errorFraction));
             }
             result = { passed, score, elapsed, landingError, accuracyError, collisions, progress };
+            const track = passed ? recording?.finish(elapsed, sample) : null;
+            if (track) result.track = track;
         }
 
         function fly(sample, dt) {
@@ -152,11 +156,14 @@
             }
             if (sample.phase === 'grounded') {
                 if (departed) finish(sample, 0);
+                else recording?.record(0, sample);
                 return getState();
             }
+            if (!departed) recording?.record(0, sample);
             const dt = Number.isFinite(sample.elapsed) ? Math.max(0, sample.elapsed) : 0;
             departed = true;
             elapsed += dt;
+            recording?.record(elapsed, sample);
             if (sample.phase === 'flying') {
                 airborne = true;
                 if (progress < lesson.steps) fly(sample, dt);
@@ -201,13 +208,17 @@
         return { ...bests, [id]: result };
     }
 
-    function readBests() {
+    function readBests(storage) {
         try {
-            const data = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
+            const data = JSON.parse((storage ?? window.localStorage).getItem(STORAGE_KEY));
             return Object.fromEntries(Object.keys(lessons).filter(id =>
                 data?.[id]?.passed === true && Number.isFinite(data[id].score) &&
                 Number.isFinite(data[id].elapsed)
-            ).map(id => [id, data[id]]));
+            ).map(id => {
+                const { track, ...record } = data[id];
+                if (ghost?.isReplayTrack(track)) record.track = track;
+                return [id, record];
+            }));
         } catch {
             return {};
         }
@@ -260,6 +271,8 @@
         let revision = 0;
         let lastPaint = 0;
         let bests = readBests();
+        let comparisonTrack = null;
+        let ghostPose = null;
         const doc = root.ownerDocument;
 
         function element(parent, tag, className, copy) {
@@ -286,6 +299,13 @@
         const status = element(root, 'p', 'academy-feedback');
         status.setAttribute('role', 'status');
         const best = element(root, 'p', 'academy-best');
+        const ghostControl = element(root, 'div', 'academy-ghost-toggle');
+        const ghostLabel = element(ghostControl, 'label', '');
+        const ghostToggle = element(ghostLabel, 'input', '');
+        ghostToggle.type = 'checkbox';
+        element(ghostLabel, 'span', '', 'Show best-run ghost');
+        const ghostStatus = element(root, 'p', 'academy-ghost-status',
+            'The purple aircraft shows your best run during a retry.');
         const rules = element(root, 'details', 'academy-rules');
         element(rules, 'summary', '', 'How scoring works');
         const scoring = element(rules, 'p', '');
@@ -324,10 +344,21 @@
             if (status.textContent !== message) status.textContent = message;
             best.textContent = record ? `Personal best ${record.score}/100 · ${record.elapsed.toFixed(1)} s` : '';
             best.hidden = !record;
+            ghostControl.hidden = !record?.track;
+            ghostToggle.disabled = starting;
+            ghostStatus.hidden = ghostControl.hidden || !ghostToggle.checked;
             scoring.textContent = selected === 'gates'
                 ? 'Fly through all five gates in order and land. Passing through their centers earns 100. The score drops with average sideways error.'
                 : `Finish every step and land within ${meters(lesson.tolerance)} of the target. Centered landings earn 100. The score drops as the landing error grows.`;
             scoring.textContent += ' Collisions end the attempt. Time breaks ties between equally accurate flights.';
+        }
+
+        function updateGhost() {
+            const state = attempt?.getState();
+            ghostPose = ghostToggle.checked && latest?.ready && state?.departed && !state.result
+                ? ghost?.replayPoseAt(comparisonTrack, state.elapsed) ?? null
+                : null;
+            ghost?.showPose?.(ghostPose);
         }
 
         function reset() {
@@ -336,6 +367,8 @@
             latest = null;
             starting = false;
             startError = '';
+            comparisonTrack = null;
+            updateGhost();
             render();
         }
 
@@ -344,10 +377,14 @@
                 if (attempt) reset();
                 return;
             }
-            if (!sample.ready && !sample.collided) return;
             latest = sample;
+            if (!sample.ready && !sample.collided) {
+                updateGhost();
+                return;
+            }
             if (!attempt || attempt.getState().result) return;
             const state = attempt.update(sample);
+            updateGhost();
             if (state.result) {
                 const updated = recordPersonalBest(bests, selected, state.result);
                 if (updated !== bests) {
@@ -376,6 +413,7 @@
                 const ready = await onStart?.(id);
                 if (preparing !== revision) return;
                 if (ready === false) throw new Error('Flight Field is unavailable');
+                comparisonTrack = bests[id]?.track ?? null;
                 attempt = createAttempt(id);
             } catch {
                 if (preparing !== revision) return;
@@ -393,6 +431,10 @@
             reset();
         });
         startButton.addEventListener('click', start);
+        ghostToggle.addEventListener('change', () => {
+            updateGhost();
+            render();
+        });
         blocklyButton.addEventListener('click', () => onBlockly?.(lessons[selected].example));
         window.addEventListener('dronecommander:flightframe', event => update(event.detail));
         window.addEventListener('dronecommander:collision', event => update(event.detail));
@@ -400,10 +442,14 @@
             if (!starting && attempt) reset();
         });
         render();
-        return { update, reset, render, getTarget: () => attempt?.getTarget() ?? null };
+        return {
+            update, reset, render,
+            getTarget: () => attempt?.getTarget() ?? null,
+            getGhostPose: () => ghostPose
+        };
     }
 
-    const api = { createAttempt, recordPersonalBest, mount };
+    const api = { createAttempt, recordPersonalBest, readBests, mount };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (typeof window === 'object') window.FlightAcademy = api;
 }());
