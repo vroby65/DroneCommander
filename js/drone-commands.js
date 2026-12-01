@@ -982,7 +982,7 @@ const initThree = () => {
         });
     }
 
-    function addPropellers() {
+    function addPropellers(bodyOffsetY) {
         if (!drone.mesh) {
             console.error('Cannot attach propellers before the drone model is loaded');
             return;
@@ -1012,7 +1012,7 @@ const initThree = () => {
 
             positions.forEach(pos => {
                 const propeller = new THREE.Mesh(propellerGeometry, pos.x < 0 ? frontMaterial : rearMaterial);
-                propeller.position.set(pos.x, 200.0, pos.z);
+                propeller.position.set(pos.x, 200.0 + bodyOffsetY, pos.z);
                 propeller.userData.noCollision = true;
                 propeller.castShadow = activeGraphicsProfile.shadows;
 
@@ -1029,6 +1029,11 @@ const initThree = () => {
         const material = createStlMaterial(geometry, 0x404040);
         const object = new THREE.Mesh(geometry, material);
         object.scale.set(0.005, 0.005, 0.005);
+        // The flight origin rests collisionPadding above the supporting surface.
+        // Align the model's feet to it while keeping the rotor hubs on the body.
+        geometry.computeBoundingBox();
+        const bodyOffsetY = -collisionPadding / object.scale.y - geometry.boundingBox.min.y;
+        geometry.translate(0, bodyOffsetY, 0);
         object.position.set(0, 1.4, 0);
         object.castShadow = activeGraphicsProfile.shadows;
         scene.add(object);
@@ -1036,7 +1041,7 @@ const initThree = () => {
         drone.mesh = object;
         drone.mesh.userData.noCollision = true;
         drone.mesh.userData.type = 'keep';
-        addPropellers();
+        addPropellers(bodyOffsetY);
         createDroneGuides();
         resetScene();
     });
@@ -1082,7 +1087,7 @@ const initThree = () => {
                     });
             });
         },
-        takeOff(callback, targetAltitude = defaultFlightAltitude) {
+        takeOff(callback, targetAltitude) {
             if (!this.flying) {
                 return addCommand(next => {
                     const { x, y, z } = this.mesh.position;
@@ -1090,6 +1095,9 @@ const initThree = () => {
                     this.flying = true;
                     playDroneSound();
                     const startAltitude = this.altitude;
+                    const floor = getSafeAltitudeAt(x, z, startAltitude);
+                    const defaultTarget = floor >= defaultFlightAltitude
+                        ? floor + defaultFlightAltitude - collisionPadding : defaultFlightAltitude;
                     this.propellerInterval = setInterval(
                         () => {
                             if (this.propellers) {
@@ -1112,10 +1120,7 @@ const initThree = () => {
                             }
                         },
                         startAltitude,
-                        Math.max(
-                            targetAltitude,
-                            getSafeAltitudeAt(this.mesh.position.x, this.mesh.position.z, startAltitude)
-                        ),
+                        Math.max(targetAltitude ?? defaultTarget, floor),
                         500,
                         () => {
                             updateStatus();

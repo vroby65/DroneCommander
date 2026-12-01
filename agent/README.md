@@ -15,6 +15,9 @@ No build step or package installation is required. Serve the repository with
   independent comparison aircraft during retries.
 - `js/recording-ui.js` samples Free Flight using the Academy track format.
   `js/flight-recording.js` simplifies the airborne path and generates editable Blockly XML and Python.
+- Tropical Island’s dock lesson uses the existing mode selector and optional starters in
+  `js/lab-ui.js`. The browser suite runs the facilitator routes in `examples/island-dock.xml`
+  and `examples/island-dock.py` against both marked deck and crate geometry.
 - `js/flight-art.js` provides training-mode visuals, and `css/lab.css`
   styles the shared controls and mode-specific layout.
 - `js/simulated-camera.js` renders bounded camera frames for Python Lab.

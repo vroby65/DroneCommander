@@ -470,6 +470,33 @@ kbd {
 .route-options p { margin: 3px 0 6px; }
 #routeComparison { inset-block-end: 8px; }
 body:not([data-mode="flight"]) #routeRecorder { display: none; }
+#dockLesson {
+    position: relative;
+    z-index: 12;
+    align-self: flex-start;
+    margin-inline: 12px;
+    color: var(--ink);
+    background: var(--paper);
+    font-size: 14px;
+}
+#dockLesson summary { padding: 6px 4px; }
+.dock-instructions {
+    position: absolute;
+    width: min(370px, calc(100vw - 24px));
+    max-height: 48vh;
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 4px 12px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--paper);
+}
+.dock-instructions p { margin: 8px 0; }
+body[data-mode="academy"] #dockLesson,
+body[data-mode="flight"] #dockStarter,
+body:not([data-mode="flight"]) .dock-flight,
+body:not([data-mode="python"]) .dock-python,
+body:not([data-mode="blockly"]) .dock-blockly { display: none; }
 @media (max-width: 420px) {
     #routeRecorder:not([open]) { max-width: 100px; }
     body[data-mode="flight"] .flight-hud { max-width: calc(100% - 142px); }

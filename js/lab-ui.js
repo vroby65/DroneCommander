@@ -54,6 +54,34 @@
             // The editor can still run in contexts where storage is unavailable.
         }
     });
+    const dockFeedback = document.getElementById('dockFeedback');
+    document.getElementById('dockStarter').addEventListener('click', () => {
+        const state = flight.getState();
+        if (state.scenario !== 'isola.json' || !['python', 'blockly'].includes(state.mode)) return;
+        if (activeRun || run || !state.ready) {
+            dockFeedback.textContent = t('Wait for the simulator to be ready.');
+            return;
+        }
+        if (state.mode === 'python') {
+            if (source.value.trim() && !window.confirm(t('Replace your Python script with the dock starter?'))) return;
+            source.value = ['from djitellopy import Tello', '', 'drone = Tello()', 'drone.connect()',
+                'drone.takeoff()', '', '# ' + t('Write your route here.'), '', 'drone.land()', 'drone.end()'].join('\n');
+            source.dispatchEvent(new Event('input'));
+        } else {
+            const hasWork = workspace.getAllBlocks(false).some(block => block.type !== 'start_block');
+            if (hasWork && !window.confirm(t('Replace your Blockly program with the dock starter?'))) return;
+            const xml = '<xml xmlns="https://developers.google.com/blockly/xml"><block type="start_block" x="20" y="20">' +
+                '<next><block type="take_off"><next><block type="land"/></next></block></next></block></xml>';
+            if (!loadWorkspaceFromXmlText(xml, false)) {
+                dockFeedback.textContent = t('Could not open this Blockly program.');
+                return;
+            }
+            setProgramName('island-dock');
+            saveProgramToLocalStorage();
+            __droneCommanderUpdateVariables([]);
+        }
+        dockFeedback.textContent = t('Starter loaded. Add your movements before landing.');
+    });
     exampleButton.addEventListener('click', async () => {
         if (activeRun) return;
         const original = source.value;
@@ -266,6 +294,8 @@
 
     academyPanel.addEventListener('change', () => { exampleRequest++; });
     window.addEventListener('dronecommander:modechange', ({ detail }) => {
+        dockFeedback.textContent = '';
+        document.getElementById('dockHint').open = false;
         exampleRequest++;
         academyPanel.hidden = detail.mode !== 'academy';
         pythonPanel.hidden = detail.mode !== 'python';

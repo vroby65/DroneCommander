@@ -69,6 +69,14 @@ Open [DroneCommander on localhost](http://127.0.0.1:8000/). The app loads scenar
 
 ## Turn a Free Flight into a program
 
+### Island dock coding lesson
+
+Choose **Tropical Island** and open **Teach the drone to land on the dock**. In Free Flight, find the four white corners on the timber deck and land between them. Switch to **Blockly Lab** or **Python Lab** and choose **Load starter** inside the lesson. The starter handles takeoff and landing. Write the route between those steps, predict the touchdown spot with a partner, and run it. Each run starts at the launch pad and keeps your edits. Open **Show a hint** when you want help with direction or units.
+
+For facilitators, the [worked Blockly route](examples/island-dock.xml) and [worked Python route](examples/island-dock.py) land between the white corners. Load the XML using Blockly’s **Load** button or paste the Python example into Python Lab. For the crate beside the markings, change the last Blockly walk from 84 to 98 scene units, or change Python’s `forward_cm` from 210 to 245. Ask the children what they expect before running the edit.
+
+### Record your own route
+
 In **Free Flight**, open **Flight recorder** and choose **Record from launch pad**. Take off, fly a short route and land. Try flying straight, turning, then flying straight again. The recorder saves your last completed route on this browser. Open the recorder in the same scenario to use it again.
 
 Choose **Open as blocks** or **Open as Python**, then run the program in that lab. The purple **Recorded path** shows where you originally flew. Change one distance or angle, predict where the drone will land, and run it again. Blockly supports XML file saving, and Python Lab remembers edits in the browser.

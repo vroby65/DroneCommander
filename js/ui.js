@@ -770,11 +770,20 @@ document.getElementById('languageSelect').addEventListener('change', event => {
     passive: true
 });
 
+function showSelectedScenario(file) {
+    const lesson = document.getElementById('dockLesson');
+    lesson.hidden = file !== 'isola.json';
+    lesson.open = false;
+    document.getElementById('dockHint').open = false;
+    document.getElementById('dockFeedback').textContent = '';
+    loadScenario(file);
+}
+
 document.getElementById('scenarioSelect').addEventListener('change', function() {
     const selectedScenario = this.value;
     if (!selectedScenario) return;
     localStorage.setItem(scenarioStorageKey, selectedScenario);
-    loadScenario(selectedScenario);
+    showSelectedScenario(selectedScenario);
     resetPracticeFlight();
 });
 
@@ -804,7 +813,7 @@ function loadScenarioList() {
             });
             const savedScenario = localStorage.getItem(scenarioStorageKey);
             scenarioSelect.value = data.some(scenario => scenario.file === savedScenario) ? savedScenario : data[0]?.file;
-            loadScenario(scenarioSelect.value);
+            showSelectedScenario(scenarioSelect.value);
         })
         .catch(err => console.error('Unable to load the scenario list:', err));
 }

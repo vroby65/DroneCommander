@@ -148,6 +148,60 @@ test('Blockly loads media from the application without an external demo host', a
     assert.ok(![...requests].some(request => request.includes('blockly-demo.appspot.com')));
 });
 
+test('Tropical Island starters and worked routes land on the marked dock and crate', { timeout: 100000 }, async () => {
+    await setMode('flight');
+    await evaluate("scenarioSelect.value = 'isola.json'; scenarioSelect.dispatchEvent(new Event('change'))");
+    try {
+        await waitFor('getFlightState().ready && !dockLesson.hidden');
+        await evaluate('dockLesson.open = true');
+        assert.equal(await evaluate('dockHint.open'), false);
+        assert.equal(await evaluate('document.querySelector(".dock-flight").offsetHeight > 0'), true);
+        for (const mode of ['blockly', 'python']) {
+            await setMode(mode);
+            await evaluate('dockStarter.click()');
+            if (mode === 'blockly') {
+                assert.deepEqual(await evaluate('workspace.getAllBlocks(false).map(b => b.type).sort()'),
+                    ['land', 'start_block', 'take_off']);
+                await evaluate("fetch('examples/island-dock.xml').then(r => r.text()).then(s => loadWorkspaceFromXmlText(s))");
+            } else {
+                const starter = await evaluate('pythonSource.value');
+                assert.match(starter, /drone\.connect\(\)[\s\S]*drone\.takeoff\(\)[\s\S]*drone\.land\(\)[\s\S]*drone\.end\(\)/);
+                assert.doesNotMatch(starter, /move_forward/);
+                await evaluate("fetch('examples/island-dock.py').then(r => r.text()).then(s => { pythonSource.value = s; pythonSource.dispatchEvent(new Event('input')); })");
+            }
+            for (const crate of [false, true]) {
+                if (crate && mode === 'blockly') {
+                    await evaluate("workspace.getAllBlocks(false).find(b => b.type === 'math_number' && +b.getFieldValue('NUM') === 84).setFieldValue('98', 'NUM')");
+                } else if (crate) {
+                    await evaluate("pythonSource.value = pythonSource.value.replace('forward_cm = 210', 'forward_cm = 245'); pythonSource.dispatchEvent(new Event('input'))");
+                }
+                await evaluate(mode === 'blockly' ? 'document.getElementById("runBtn").click()' : 'pythonRun.click()');
+                await waitFor('drone.flying');
+                await waitFor('!drone.flying && !run && !activePythonSession && !collisionEmergencyActive');
+                const [x, z, feet, floor] = await evaluate(`(() => {
+                    const {x, z} = drone.mesh.position;
+                    return [x, z, new THREE.Box3().setFromObject(drone.mesh).min.y, getSurfaceHeightAt(x,z)];
+                })()`);
+                assert.ok(Math.abs(x - (crate ? 98 : 84)) < .1 && Math.abs(z - 124) < .1,
+                    mode + ' touchdown at ' + [x, z]);
+                assert.ok(Math.abs(floor - (crate ? 10 : 4.6)) < .05, 'intended supporting surface');
+                assert.ok(Math.abs(feet - floor) < .05, 'feet touch the surface');
+                assert.ok(await evaluate('SimulatedCamera.capture("forward").pixels.byteLength > 0'));
+                assert.ok(await evaluate(`(async () => {
+                    const y = drone.altitude;
+                    await drone.takeOff();
+                    const lifted = drone.altitude > y + 1;
+                    await drone.land();
+                    return lifted;
+                })()`), 'take off again from the perch');
+            }
+        }
+    } finally {
+        await evaluate("scenarioSelect.value = 'campo.json'; scenarioSelect.dispatchEvent(new Event('change'))");
+        await waitFor('getFlightState().ready && dockLesson.hidden');
+    }
+});
+
 test('a Free Flight recording survives reload and runs in both editors', { timeout: 60000 }, async () => {
     await setMode('flight');
     await waitFor('!recordRoute.disabled');

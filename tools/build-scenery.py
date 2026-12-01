@@ -334,10 +334,10 @@ for x in [76, 94]:
         m.taper(x, 9.5, z, 1.3, 1.3, 0.8, 'white', 8)
     m.box(x, 8, 27.5, 0.7, 0.7, 185, 'white')
 m.box(85, 4, -72, 42, 1.2, 12, 'wood')
-m.box(85, 4, 125, 42, 1.2, 16, 'wood')
+m.box(85, 4, 125, 42, 1.2, 24, 'wood')
 for x in [68, 102]:
-    m.taper(x, -3, 130, 1, 1, 13, 'wood', 8)
-    m.taper(x, 9.5, 130, 1.3, 1.3, 0.8, 'white', 8)
+    m.taper(x, -3, 135, 1, 1, 13, 'wood', 8)
+    m.taper(x, 9.5, 135, 1.3, 1.3, 0.8, 'white', 8)
 # Offshore lighthouse on a rock foundation, clear of the existing islands.
 m.taper(-85, -2, -90, 22, 15, 9, 'rock', 10)
 for i in range(5):
@@ -378,6 +378,16 @@ m.box(90, 10, -72, 0.8, 12, 0.8, 'white')
 m.box(90, 13, -72, 6, 6, 1.5, 'red')
 m.box(90, 13, -72.8, 4, 1, 0.2, 'white')
 m.box(90, 13, -72.8, 1, 4, 0.2, 'white')
+# Painted corners leave the centre of the timber deck clear for touchdown.
+for dx in [-1, 1]:
+    for dz in [-1, 1]:
+        m.box(84+dx*5, 4.62, 124+dz*6, 3, 0.04, 0.5, 'white')
+        m.box(84+dx*6.25, 4.62, 124+dz*5, 0.5, 0.04, 2.5, 'white')
+# A flat lid spans the full rotor footprint for the optional precision landing.
+m.box(98, 7.1, 124, 13, 5, 13, 'wood')
+for dx in [-4, 4]:
+    m.box(98+dx, 7.1, 124, 0.7, 5, 13.1, 'metal')
+m.box(98, 9.8, 124, 13.2, 0.4, 13.2, 'sand')
 m.save('isola')
 
 (MODELS / 'scenery.mtl').write_text(

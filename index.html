@@ -318,6 +318,20 @@
         <button id="helpBtn" type="button">Help</button>
       </div>
     </header>
+    <details id="dockLesson" hidden>
+      <summary data-i18n>Teach the drone to land on the dock</summary>
+      <div class="dock-instructions">
+        <p class="dock-flight" data-i18n>Find the four white corners at the far end of the timber dock. Land between them. Describe your route to a partner, then choose Blockly Lab to teach it to the drone.</p>
+        <p class="dock-blockly" data-i18n>Add movement blocks between take off and land. Blockly distances use scene units. Predict where you will land, run your program, then change one distance and try again.</p>
+        <p class="dock-python" data-i18n>Write the same route between takeoff and landing. Name a distance forward_cm and use it in a move. Predict what will happen when you change it, then run again.</p>
+        <p data-i18n>Aim for the white corners first. For a tighter landing, try the flat crate beside them. Swap pilot and navigator after each attempt.</p>
+        <details id="dockHint"><summary data-i18n>Show a hint</summary>
+          <p data-i18n>Where did it land compared with where you wanted it? Turn toward one landmark before moving. A walk block moves forward, just like drone.move_forward(forward_cm) in Python. One metre is 40 scene units or 100 centimetres.</p>
+        </details>
+        <button id="dockStarter" type="button" data-i18n>Load starter</button>
+        <span id="dockFeedback" role="status"></span>
+      </div>
+    </details>
     <main id="container">
       <div id="leftPanel">
         <div id="menu">
