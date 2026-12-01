@@ -390,12 +390,16 @@ const updateViewerCanvases = () => {
 };
 
 let resizeTimeout;
-window.addEventListener('resize', () => {
+function scheduleViewerResize() {
     clearTimeout(resizeTimeout);
-    resizeTimeout = setTimeout(updateViewerCanvases, 100);
-}, {
-    passive: true
-});
+    resizeTimeout = setTimeout(() => {
+        updateViewerCanvases();
+        if (workspace && document.body.dataset.mode === 'blockly') Blockly.svgResize(workspace);
+    }, 100);
+}
+window.addEventListener('resize', scheduleViewerResize, { passive: true });
+// Showing the lesson or changing its objective can resize the scene without a window resize.
+if (window.ResizeObserver) new ResizeObserver(scheduleViewerResize).observe(webglContainer);
 
 // Keyboard state exposed to Blockly sensor blocks
 const pressedKeys = {};
@@ -771,12 +775,8 @@ document.getElementById('languageSelect').addEventListener('change', event => {
 });
 
 function showSelectedScenario(file) {
-    const lesson = document.getElementById('dockLesson');
-    lesson.hidden = file !== 'isola.json';
-    lesson.open = false;
-    document.getElementById('dockHint').open = false;
-    document.getElementById('dockFeedback').textContent = '';
     loadScenario(file);
+    window.dispatchEvent(new CustomEvent('dronecommander:scenariochange', { detail: file }));
 }
 
 document.getElementById('scenarioSelect').addEventListener('change', function() {

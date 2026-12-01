@@ -150,12 +150,18 @@ test('Blockly loads media from the application without an external demo host', a
 
 test('Tropical Island starters and worked routes land on the marked dock and crate', { timeout: 100000 }, async () => {
     await setMode('flight');
-    await evaluate("scenarioSelect.value = 'isola.json'; scenarioSelect.dispatchEvent(new Event('change'))");
+    await waitFor('!dockLesson.hidden && !dockAction.disabled');
+    assert.equal(await evaluate('dockAction.textContent'), 'Start lesson');
+    await evaluate('hideDockGuide.click()');
+    assert.ok(await evaluate('dockLesson.hidden && !showDockGuide.hidden'));
+    await evaluate('showDockGuide.click(); dockAction.click()');
     try {
-        await waitFor('getFlightState().ready && !dockLesson.hidden');
-        await evaluate('dockLesson.open = true');
+        await waitFor('getFlightState().ready && scenarioSelect.value === "isola.json" && dockAction.textContent === "Take off"');
         assert.equal(await evaluate('dockHint.open'), false);
-        assert.equal(await evaluate('document.querySelector(".dock-flight").offsetHeight > 0'), true);
+        await evaluate('dockAction.click()');
+        await waitFor('getFlightState().phase === "flying" && dockObjective.textContent === "Find the four white corners"');
+        await evaluate('manualLand.click()');
+        await waitFor('dockObjective.textContent === "Try another approach"');
         for (const mode of ['blockly', 'python']) {
             await setMode(mode);
             await evaluate('dockStarter.click()');
@@ -182,6 +188,7 @@ test('Tropical Island starters and worked routes land on the marked dock and cra
                     const {x, z} = drone.mesh.position;
                     return [x, z, new THREE.Box3().setFromObject(drone.mesh).min.y, getSurfaceHeightAt(x,z)];
                 })()`);
+                if (!crate) assert.match(await evaluate('dockObjective.textContent'), /reached the dock/);
                 assert.ok(Math.abs(x - (crate ? 98 : 84)) < .1 && Math.abs(z - 124) < .1,
                     mode + ' touchdown at ' + [x, z]);
                 assert.ok(Math.abs(floor - (crate ? 10 : 4.6)) < .05, 'intended supporting surface');
@@ -198,7 +205,7 @@ test('Tropical Island starters and worked routes land on the marked dock and cra
         }
     } finally {
         await evaluate("scenarioSelect.value = 'campo.json'; scenarioSelect.dispatchEvent(new Event('change'))");
-        await waitFor('getFlightState().ready && dockLesson.hidden');
+        await waitFor('getFlightState().ready && getFlightState().scenario === "campo.json" && dockLesson.hidden');
     }
 });
 
@@ -496,6 +503,28 @@ for (const language of ['en', 'it']) {
             }
         }
         assert.deepEqual(overflow, [], 'scene, flight controls and sidebar must fit without overlapping');
+    });
+
+    test(`mobile ${language} pilots can start the dock guide, fly and reopen a hint`, async () => {
+        await mobileViewport(320, 568);
+        await openMobileLanguage(language);
+        await waitFor('!dockAction.disabled');
+        assert.equal(await evaluate('dockAction.textContent'), language === 'it' ? 'Inizia lezione' : 'Start lesson');
+        await tap('#dockAction');
+        await waitFor('dockLesson.dataset.objective === "launch" && !dockAction.disabled');
+        await tap('#dockAction');
+        await waitFor('dockLesson.dataset.objective === "approach" && getFlightState().phase === "flying"');
+        await mobileViewport(568, 320);
+        await touchPoint('.flight-touch-stick:last-child .flight-touch-stick-pad');
+        await tap('#hideDockGuide');
+        await tap('#showDockGuide');
+        await tap('#dockHint summary');
+        assert.ok(await evaluate('dockHint.open && getFlightState().flying'));
+        await tap('#dockHint summary');
+        await tap('#manualLand');
+        await waitFor('dockLesson.dataset.objective === "missed"');
+        await evaluate("scenarioSelect.value = 'campo.json'; scenarioSelect.dispatchEvent(new Event('change'))");
+        await waitFor('getFlightState().ready');
     });
 
     test(`mobile ${language} keeps Blockly and Python usable on a small phone`, async () => {

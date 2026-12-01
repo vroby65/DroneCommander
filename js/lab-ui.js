@@ -55,7 +55,7 @@
         }
     });
     const dockFeedback = document.getElementById('dockFeedback');
-    document.getElementById('dockStarter').addEventListener('click', () => {
+    mountDockGuide(flight, () => {
         const state = flight.getState();
         if (state.scenario !== 'isola.json' || !['python', 'blockly'].includes(state.mode)) return;
         if (activeRun || run || !state.ready) {
@@ -80,7 +80,7 @@
             saveProgramToLocalStorage();
             __droneCommanderUpdateVariables([]);
         }
-        dockFeedback.textContent = t('Starter loaded. Add your movements before landing.');
+        return true;
     });
     exampleButton.addEventListener('click', async () => {
         if (activeRun) return;
@@ -294,8 +294,6 @@
 
     academyPanel.addEventListener('change', () => { exampleRequest++; });
     window.addEventListener('dronecommander:modechange', ({ detail }) => {
-        dockFeedback.textContent = '';
-        document.getElementById('dockHint').open = false;
         exampleRequest++;
         academyPanel.hidden = detail.mode !== 'academy';
         pythonPanel.hidden = detail.mode !== 'python';

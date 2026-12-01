@@ -71,7 +71,7 @@ Open [DroneCommander on localhost](http://127.0.0.1:8000/). The app loads scenar
 
 ### Island dock coding lesson
 
-Choose **Tropical Island** and open **Teach the drone to land on the dock**. In Free Flight, find the four white corners on the timber deck and land between them. Switch to **Blockly Lab** or **Python Lab** and choose **Load starter** inside the lesson. The starter handles takeoff and landing. Write the route between those steps, predict the touchdown spot with a partner, and run it. Each run starts at the launch pad and keeps your edits. Open **Show a hint** when you want help with direction or units.
+In **Free Flight**, choose **Start lesson** on the island dock card. The guide takes you to Tropical Island, shows a dock marker in flight, and prompts you to land over the four white corners. A successful landing offers **Open Blockly Lab**. Load the starter, write the movements between takeoff and landing, and run your prediction. Repeat the challenge in Python. Use **Hint** for help or close the guide to explore freely. **Dock guide** beside Help restores it.
 
 For facilitators, the [worked Blockly route](examples/island-dock.xml) and [worked Python route](examples/island-dock.py) land between the white corners. Load the XML using Blockly’s **Load** button or paste the Python example into Python Lab. For the crate beside the markings, change the last Blockly walk from 84 to 98 scene units, or change Python’s `forward_cm` from 210 to 245. Ask the children what they expect before running the edit.
 

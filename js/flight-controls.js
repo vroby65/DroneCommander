@@ -176,6 +176,7 @@ function updateFlightControls(state) {
     manualLand.disabled = !stable || !state.flying;
     manualReset.disabled = !drone?.mesh;
     blocklyRunButton.disabled = !stable || run || selectedFlightMode !== 'blockly';
+    dispatchFlightEvent('flightstatus', state);
 
     if (!state.ready) {
         manualTelemetry.textContent = DroneLocale.t(state.phase === 'unavailable' ? 'Could not load the scenario' : 'Loading scenario…');

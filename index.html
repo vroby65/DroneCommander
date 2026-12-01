@@ -316,22 +316,24 @@
           <span id="labelDarkTheme">Dark theme</span>
         </label>
         <button id="helpBtn" type="button">Help</button>
+        <button id="showDockGuide" type="button" aria-controls="dockLesson" hidden data-i18n>Dock guide</button>
       </div>
     </header>
-    <details id="dockLesson" hidden>
-      <summary data-i18n>Teach the drone to land on the dock</summary>
-      <div class="dock-instructions">
-        <p class="dock-flight" data-i18n>Find the four white corners at the far end of the timber dock. Land between them. Describe your route to a partner, then choose Blockly Lab to teach it to the drone.</p>
-        <p class="dock-blockly" data-i18n>Add movement blocks between take off and land. Blockly distances use scene units. Predict where you will land, run your program, then change one distance and try again.</p>
-        <p class="dock-python" data-i18n>Write the same route between takeoff and landing. Name a distance forward_cm and use it in a move. Predict what will happen when you change it, then run again.</p>
-        <p data-i18n>Aim for the white corners first. For a tighter landing, try the flat crate beside them. Swap pilot and navigator after each attempt.</p>
-        <details id="dockHint"><summary data-i18n>Show a hint</summary>
-          <p data-i18n>Where did it land compared with where you wanted it? Turn toward one landmark before moving. A walk block moves forward, just like drone.move_forward(forward_cm) in Python. One metre is 40 scene units or 100 centimetres.</p>
-        </details>
-        <button id="dockStarter" type="button" data-i18n>Load starter</button>
+    <section id="dockLesson" aria-labelledby="dockObjective" hidden>
+      <img class="dock-preview" src="screenshots/island-dock.png" alt="">
+      <div class="dock-copy">
+        <span id="dockStage"></span>
+        <h2 id="dockObjective" tabindex="-1" aria-live="polite"></h2>
+        <p id="dockInstruction"></p>
+      </div>
+      <div class="dock-actions">
+        <button id="dockAction" type="button"></button>
+        <button id="dockStarter" type="button" hidden data-i18n>Load starter</button>
+        <details id="dockHint"><summary data-i18n>Hint</summary><p></p></details>
         <span id="dockFeedback" role="status"></span>
       </div>
-    </details>
+      <button id="hideDockGuide" aria-label="Hide dock guide" data-i18n-label type="button">×</button>
+    </section>
     <main id="container">
       <div id="leftPanel">
         <div id="menu">
@@ -355,6 +357,7 @@
           <button id="stopBtn" aria-label="Stop and reset Blockly program" data-i18n-label disabled><font color='red'>■</font></button>
         </div>
         <div id="webglContainer">
+          <div id="dockWaypoint" aria-hidden="true" hidden><i></i><span></span></div>
           <div id="droneCameraPanel"></div>
           <details id="routeRecorder">
             <summary data-i18n>Flight recorder</summary>
@@ -473,6 +476,7 @@
     <script src="js/flight-art.js"></script>
     <script src="js/simulated-camera.js"></script>
     <script src="js/python-lab.js"></script>
+    <script src="js/dock-guide.js"></script>
     <script src="js/lab-ui.js"></script>
     <script src="js/flight-recording.js"></script>
     <script src="js/recording-ui.js"></script>

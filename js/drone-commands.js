@@ -1151,6 +1151,7 @@ const initThree = () => {
                                 clearInterval(this.propellerInterval);
                                 stopDroneSound();
                                 updateStatus();
+                                dispatchFlightEvent('touchdown');
                                 next();
                                 if (callback) callback();
                             }
