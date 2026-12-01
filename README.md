@@ -1,18 +1,32 @@
-# Drone Commander
+# DroneCommander
 
-<img width="1920" height="1041" alt="immagine" src="https://github.com/user-attachments/assets/f2b1d680-b3b3-4c32-b3ae-24066e83fa8e" />
+![DroneCommander Free Flight in Flight Field](screenshots/flight-field-balanced.png)
 
-
-Drone Commander is an interactive browser app for programming and simulating drone flight with Blockly and Three.js. Build a flight plan with blocks, run it, and watch the drone move inside a 3D scene.
+DroneCommander is a browser-based 3D drone playground. Practise flying, try short lessons, or program the same simulator with Blockly and a flight-oriented subset of Python.
 
 ## Online Demo
 
-Open the hosted version:
+[Open DroneCommander](https://zey-2.github.io/DroneCommander/).
 
-https://vroby65.github.io/DroneCommander/
+[Open the original upstream simulator](https://vroby65.github.io/DroneCommander/).
+
+## Quick Start
+
+1. Open the local app and choose **Free Flight**. **Flight Field** opens by default.
+2. Click **Take off**. Use **W/S** to climb or descend, **A/D** to yaw, and the **arrow keys** to move relative to the aircraft. Release the controls to brake toward hover.
+3. Try **Fixed observer** to practise steering as the drone turns toward you, and **Onboard (FPV)** to see from the nose. Click **Land** or **Reset** to start another flight.
+4. Choose **Flight Academy** to practise hovering, orientation, square flight, gates, and precision landing. Start with **Takeoff & landing** and repeat it to improve your local personal best.
+5. Use **Open Blockly example** in a lesson to program the flight. Save your current workspace first if you want to keep it. Try the [Python Lab square](docs/python-lab.md) to see the same idea in code.
+
+Standard-mapped gamepads use Mode 2 axes in Free Flight and Flight Academy. Use the on-screen buttons for takeoff, landing, and reset. A centred gamepad is required before movement input resumes after a reset or loss of focus.
+
+Training telemetry is simulated. The training modes use metres, seconds, and clockwise heading, with 0° pointing along world −X and 90° along world −Z. The world is Y-up and uses approximately 40 scene units per metre for the training profile. The Python Lab uses centimetres for Tello-style movement commands. Blockly XML retains the original scene units. See the [milestone validation](docs/validation.md) for browser checks, device measurements, and asset provenance.
 
 ## Features
 
+- **Free Flight** with keyboard and standard gamepad control, acceleration, braking toward hover, and chase, observer, and onboard views.
+- **Flight Academy** with six lessons, collision and accuracy feedback, quick retries, and local personal bests.
+- **Python Lab** with an isolated worker, bounded flight scripts, simulated telemetry, and a cancellable DJITelloPy-style command subset.
 - **Visual programming** with Blockly blocks for logic, loops, math, variables, functions, flow, sensors, and drone commands.
 - **3D simulation** powered by Three.js, with terrain-aware takeoff and landing behavior.
 - **Collision emergency handling** that stops the Blockly program and rapidly lands the drone at its last safe position.
@@ -43,23 +57,15 @@ https://vroby65.github.io/DroneCommander/
 
 ## Run Locally
 
-Clone the repository and serve it with any static HTTP server:
+Serve this checkout with any static HTTP server.
 
 ```sh
-git clone https://github.com/vroby65/DroneCommander.git
-cd DroneCommander
-python3 -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Then open:
+Open [DroneCommander on localhost](http://127.0.0.1:8000/). The app loads scenarios, textures, models, sounds, and help from the server.
 
-```text
-http://127.0.0.1:8000/
-```
-
-Using an HTTP server is recommended because the app loads scenarios, textures, models, sounds, and help pages from local files.
-
-## Usage
+## Blockly Lab
 
 1. Drag a **Start** block into the Blockly workspace.
 2. Attach drone blocks such as **take off**, **set altitude**, **walk**, **walk climbing**, **go to**, **move by**, **curve abs**, **curve**, **take a photo**, **start recording**, **save recording**, **return to base**, **change angle**, and **land**.
@@ -73,7 +79,7 @@ Using an HTTP server is recommended because the app loads scenarios, textures, m
 10. Use **Save** and **Load** to export or import Blockly XML programs.
 11. Switch scenario or graphics profile from the toolbar. Both selections are restored when you reload the page.
 
-To fly the complete training course, select **Campo di volo** and open [the training program](examples/campo-di-volo.xml) with **Load**. It passes through the gates and tunnel, weaves around the pylons, and lands on the marked pad.
+To fly the complete training course, select **Flight Field** and open [the training program](examples/campo-di-volo.xml) with **Load**. It passes through the gates and tunnel, weaves around the pylons, and lands on the marked pad.
 
 ## Tutorials
 
@@ -122,6 +128,9 @@ For **curve abs**, both the intermediate point and destination use absolute prog
 - `js/drone-commands.js` - Three.js simulation, main and on-board cameras, command queue, flight commands, scenarios, collision handling, audio, and rendering.
 - `js/ui.js` - Camera controls, theme switching, status inputs, live program-variable monitoring, program actions, layout, localization, and selectors.
 - `js/app.js` - Startup sequence that initializes localization, Blockly, Three.js, and the render loop.
+- `js/manual-flight.js` and `js/flight-controls.js` - Time-based training motion, input adapters, mode ownership, and simulator commands.
+- `js/flight-academy.js`, `js/python-lab.js`, and `js/lab-ui.js` - Lessons, bounded Python execution, and lab controls.
+- `js/flight-art.js` and `css/lab.css` - Training aircraft, waypoint visuals, and mode layout.
 - `doc/` - Help pages in supported languages.
 - `backgrounds/` - Scenario definitions.
 - `models/` - Drone and scene models.

@@ -1,6 +1,6 @@
 [
-  { "name": "Campo di volo", "file": "campo.json" },
-  { "name": "Pista urbana", "file": "citta.json" },
-  { "name": "Metropoli", "file": "metropoli.json" },
-  { "name": "Isola tropicale", "file": "isola.json" }
+  { "name": "Campo di volo", "nameEn": "Flight Field", "file": "campo.json" },
+  { "name": "Pista urbana", "nameEn": "Urban Course", "file": "citta.json" },
+  { "name": "Metropoli", "nameEn": "Metropolis", "file": "metropoli.json" },
+  { "name": "Isola tropicale", "nameEn": "Tropical Island", "file": "isola.json" }
 ]

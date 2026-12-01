@@ -1,0 +1,297 @@
+:root {
+    --ink: #182b29;
+    --muted: #536666;
+    --line: #d9e2de;
+    --paper: #fff;
+    --surface: #f2f5f3;
+    --accent: #12664d;
+    --accent-ink: #fff;
+    --viewer: #243c38;
+}
+
+html.dark-theme {
+    --ink: #e5efeb;
+    --muted: #aabbb6;
+    --line: #3e514b;
+    --paper: #202d2a;
+    --surface: #192422;
+    --accent: #8ed5b4;
+    --accent-ink: #122a21;
+}
+
+html body {
+    display: flex;
+    flex-direction: column;
+    color: var(--ink);
+    background: var(--surface);
+    font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.lab-header, .header-settings, .header-field, #scenarioControls,
+.flight-actions, .view-field, .python-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.lab-header {
+    z-index: 1;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    padding: 12px 18px;
+    background: var(--paper);
+    border-block-end: 1px solid var(--line);
+}
+
+.lab-header h1 {
+    margin: 0 5px 0 0;
+    font-size: 21px;
+    letter-spacing: -0.055em;
+    font-weight: 750;
+}
+
+.header-settings {
+    margin-inline-start: auto;
+    flex-wrap: wrap;
+}
+
+#scenarioControls {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 14px;
+}
+
+#darkThemeControl {
+    margin: 0;
+}
+
+.header-field, .view-field {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.lab-header :is(select, button), #menu button,
+#rightPanel :is(button, select), .lab-sidebar :is(button, select) {
+    box-sizing: border-box;
+    min-height: 34px;
+    padding: 5px 9px;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: 600 13px "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+}
+
+button:not(:disabled), select, summary {
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .6;
+}
+
+:is(button, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+body #container {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+}
+
+body:not([data-mode="blockly"]) #leftPanel,
+body:not([data-mode="blockly"]) #divider,
+body:not([data-mode="blockly"]) #viewerToolbar,
+body:not([data-mode="blockly"]) #statusPanel,
+body[data-mode="blockly"] #flightDeck,
+body[data-mode="blockly"] .flight-hud,
+body[data-mode="python"] .flight-actions,
+body[data-mode="python"] .key-guide,
+body:not([data-mode="academy"]) #academyPanel,
+body:not([data-mode="python"]) #pythonPanel {
+    display: none;
+}
+
+body:not([data-mode="blockly"]) #droneCameraPanel {
+    display: none !important;
+}
+
+body:not([data-mode="blockly"]) #rightPanel {
+    min-width: 0;
+    background: var(--viewer);
+}
+
+body:not([data-mode="blockly"]) #webglContainer {
+    flex: 1 1 0;
+    aspect-ratio: auto;
+    background: var(--viewer);
+}
+
+#viewerToolbar {
+    gap: 5px;
+    background: var(--paper);
+}
+
+.flight-hud {
+    position: absolute;
+    z-index: 6;
+    inset-block-start: 16px;
+    inset-inline-end: 16px;
+    max-width: calc(100% - 32px);
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid #ffffff35;
+    border-radius: 7px;
+    color: #fff;
+    background: #162724e8;
+    display: grid;
+    gap: 4px;
+    pointer-events: none;
+}
+
+.flight-hud-label {
+    color: #c1d4ce;
+    font-size: 11px;
+}
+
+#manualTelemetry {
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+#flightDeck {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 12px 18px;
+    padding: 12px 16px;
+    border-block-start: 1px solid var(--line);
+    background: var(--paper);
+}
+
+#rightPanel .primary-action, .lab-sidebar .primary-action {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: transparent;
+    padding-inline: 14px;
+}
+
+.key-guide {
+    margin-inline-start: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 13px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.key-guide span {
+    white-space: nowrap;
+}
+
+kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 17px;
+    height: 18px;
+    margin-inline-end: 3px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--ink);
+    background: var(--surface);
+    font: 600 11px ui-monospace, monospace;
+}
+
+.lab-sidebar {
+    flex: 0 0 min(330px, 37%);
+    box-sizing: border-box;
+    min-height: 0;
+    padding: 20px;
+    overflow: auto;
+    background: var(--paper);
+    border-inline-start: 1px solid var(--line);
+}
+
+.lab-sidebar h2 {
+    margin: 0 0 8px;
+    font-size: 21px;
+}
+
+.lab-sidebar :is(p, label, summary, pre) {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.lab-sidebar :is(p, pre) {
+    margin-block: 0 12px;
+}
+
+.lab-sidebar label {
+    display: block;
+    font-weight: 650;
+}
+
+.academy-actions, .python-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-block: 10px;
+}
+
+.lab-sidebar .academy-lessons, #pythonSource {
+    width: 100%;
+    margin-block: 4px 10px;
+}
+
+.academy-target, .academy-stats, #pythonOutput {
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+}
+
+#pythonSource {
+    box-sizing: border-box;
+    resize: vertical;
+    min-height: 172px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font: 12px/1.6 ui-monospace, monospace;
+}
+
+#pythonOutput {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+    .lab-header {
+        padding: 8px 10px;
+        gap: 7px 12px;
+    }
+
+    .header-settings {
+        margin-inline-start: 0;
+    }
+
+    body:is([data-mode="academy"], [data-mode="python"]) #container {
+        flex-direction: column;
+    }
+
+    .lab-sidebar {
+        flex: 0 0 35%;
+        padding: 12px;
+        border-inline-start: 0;
+        border-block-start: 1px solid var(--line);
+    }
+}

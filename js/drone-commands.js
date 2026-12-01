@@ -151,6 +151,7 @@ let lastSafeDronePosition = null;
 let directionalLight;
 let droneGroundMarker;
 let lastSmokeTime = 0;
+const keyLightOffset = new THREE.Vector3(-40, 100, -25);
 
 // Camera state is updated by UI events and consumed by the render loop.
 let isRightMouseDown = false;
@@ -165,6 +166,10 @@ let cameraAngle = {
     x: 0,
     y: 0
 };
+let flightCamera = 'chase';
+let cameraNeedsSnap = true;
+const observerPosition = new THREE.Vector3(18, 9, 8);
+const cameraTarget = new THREE.Vector3();
 
 
 // Serialized command execution
@@ -587,6 +592,7 @@ function playDroneSound() {
         return;
     }
     audioLoadPromise.then(() => {
+        if (!drone?.flying) return;
         if (!audioCtx || !droneBuffer) {
             console.error('Drone audio is not initialized or its buffer is unavailable');
             return;
@@ -625,12 +631,18 @@ function updateDroneSound(newPlaybackRate) {
 
 // Scenario loading
 let scenarioLoadId = 0;
+let activeScenarioFile = '';
+let scenarioReady = false;
+let scenarioLoadFailed = false;
 
 function loadScenario(file) {
     if (!file) {
         return;
     }
     const loadId = ++scenarioLoadId;
+    activeScenarioFile = file;
+    scenarioReady = false;
+    scenarioLoadFailed = false;
 
     // Preserve infrastructure objects such as the drone, lights, and sky.
     scene.children = scene.children.filter(child => child.userData.type === 'keep');
@@ -647,11 +659,21 @@ function loadScenario(file) {
         .then(data => {
             if (loadId !== scenarioLoadId) return;
 
+            const manager = new THREE.LoadingManager();
+            let terrainReady = false;
+            let fieldGeometryReady = file !== 'campo.json';
+            manager.onLoad = () => {
+                if (loadId !== scenarioLoadId) return;
+                scenarioReady = terrainReady && fieldGeometryReady;
+                scenarioLoadFailed = !scenarioReady;
+                if (drone.mesh) resetScene();
+            };
+
             // Terrain
             const textureName = data.groundTexture || 'grass.jpg';
             const hillHeight = data.hillHeight || 25;
 
-            const textureLoader = new THREE.TextureLoader();
+            const textureLoader = new THREE.TextureLoader(manager);
             textureLoader.load(
                 'textures/' + textureName,
                 function(texture) {
@@ -714,7 +736,8 @@ function loadScenario(file) {
                     geometry.computeVertexNormals();
 
                     const planeMaterial = new THREE.MeshLambertMaterial({
-                        map: texture
+                        map: texture,
+                        color: data.groundTint || 0xffffff
                     });
 
                     const plane = new THREE.Mesh(geometry, planeMaterial);
@@ -725,8 +748,7 @@ function loadScenario(file) {
                     scene.add(plane);
                     registerCollisionMesh(plane);
                     registerGroundMesh(plane);
-                    if (drone.mesh) resetScene();
-                    enforceTerrainCollision();
+                    terrainReady = true;
                 },
                 undefined,
                 function(err) {
@@ -738,13 +760,13 @@ function loadScenario(file) {
             if (!data.objects) return;
 
             data.objects.forEach(obj => {
-                const mtlLoader = new THREE.MTLLoader();
+                const mtlLoader = new THREE.MTLLoader(manager);
                 mtlLoader.setPath('models/');
                 mtlLoader.load(obj.material, materials => {
                         if (loadId !== scenarioLoadId) return;
                         materials.preload();
 
-                        const objLoader = new THREE.OBJLoader();
+                        const objLoader = new THREE.OBJLoader(manager);
                         objLoader.setMaterials(materials);
                         objLoader.setPath('models/');
                         objLoader.load(obj.model, object => {
@@ -775,6 +797,7 @@ function loadScenario(file) {
                                 scene.add(object);
                                 object.updateMatrixWorld(true);
                                 collectCollisionMeshes(object);
+                                if (obj.model === 'details-campo.obj') fieldGeometryReady = true;
                             },
                             undefined,
                             err => console.warn(`Unable to load OBJ "${obj.model}":`, err));
@@ -783,7 +806,11 @@ function loadScenario(file) {
                     err => console.warn(`Unable to load MTL "${obj.material}":`, err));
             });
         })
-        .catch(err => console.error('Unable to load the scenario:', err));
+        .catch(err => {
+            if (loadId !== scenarioLoadId) return;
+            scenarioLoadFailed = true;
+            console.error('Unable to load the scenario:', err);
+        });
 }
 
 // Three.js scene and drone controller initialization
@@ -818,13 +845,13 @@ const initThree = () => {
         new THREE.PlaneGeometry(2, 2),
         droneCameraPreviewMaterial
     ));
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    const ambientLight = new THREE.HemisphereLight(0xe5f2ff, 0xbba990, 0.68);
     ambientLight.userData.type = 'keep';
     scene.add(ambientLight);
 
 
-    directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
-    directionalLight.position.set(0, 100, 0);
+    directionalLight = new THREE.DirectionalLight(0xfff2d9, 0.92);
+    directionalLight.position.copy(keyLightOffset);
     directionalLight.castShadow = activeGraphicsProfile.shadows;
     directionalLight.userData.type = 'keep';
     scene.add(directionalLight);
@@ -929,7 +956,8 @@ const initThree = () => {
         const loader = new THREE.STLLoader();
         loader.load('models/elica.stl', (propellerGeometry) => {
             propellerGeometry.translate(0, -8, 0);
-            const propellerMaterial = createStlMaterial(propellerGeometry, 0xFF0000);
+            const frontMaterial = new THREE.MeshPhongMaterial({ color: 0x62def5, shininess: 40 });
+            const rearMaterial = new THREE.MeshPhongMaterial({ color: 0xff8738, shininess: 40 });
 
             const positions = [{
                 x: -580,
@@ -947,8 +975,8 @@ const initThree = () => {
 
             drone.propellers = [];
 
-            positions.forEach((pos, index) => {
-                const propeller = new THREE.Mesh(propellerGeometry, propellerMaterial);
+            positions.forEach(pos => {
+                const propeller = new THREE.Mesh(propellerGeometry, pos.x < 0 ? frontMaterial : rearMaterial);
                 propeller.position.set(pos.x, 200.0, pos.z);
                 propeller.userData.noCollision = true;
                 propeller.castShadow = activeGraphicsProfile.shadows;
@@ -1019,9 +1047,11 @@ const initThree = () => {
                     });
             });
         },
-        takeOff(callback) {
+        takeOff(callback, targetAltitude = defaultFlightAltitude) {
             if (!this.flying) {
                 return addCommand(next => {
+                    const { x, y, z } = this.mesh.position;
+                    setDroneFlightPosition(x, y, z);
                     this.flying = true;
                     playDroneSound();
                     const startAltitude = this.altitude;
@@ -1048,7 +1078,7 @@ const initThree = () => {
                         },
                         startAltitude,
                         Math.max(
-                            defaultFlightAltitude,
+                            targetAltitude,
                             getSafeAltitudeAt(this.mesh.position.x, this.mesh.position.z, startAltitude)
                         ),
                         500,
@@ -1770,7 +1800,7 @@ function createDroneGuides() {
 
 function updateDroneGuides() {
     if (!droneGroundMarker || !drone || !drone.mesh) return;
-    const visible = graphicsProfileName === 'performance';
+    const visible = graphicsProfileName === 'performance' || document.body.dataset.mode !== 'blockly';
     droneGroundMarker.visible = visible;
 
     if (!visible) return;
@@ -2077,25 +2107,59 @@ const cancelDroneVideoRecording = () => {
 
 
 // Render loop
-const animate = () => {
+const setFlightCamera = mode => {
+    flightCamera = mode;
+    cameraNeedsSnap = true;
+};
+
+function updateMainCameraPose(dt, blocklyMode) {
+    const position = drone.mesh.position;
+    if (!blocklyMode && flightCamera === 'fpv') {
+        camera.position.copy(droneCamera.position);
+        camera.quaternion.copy(droneCamera.quaternion);
+        return;
+    }
+
+    if (blocklyMode) {
+        const spherical = new THREE.Spherical().setFromVector3(cameraOffset);
+        spherical.theta += cameraAngle.x;
+        spherical.phi = Math.max(THREE.MathUtils.degToRad(10),
+            Math.min(THREE.MathUtils.degToRad(85), spherical.phi + cameraAngle.y));
+        camera.position.copy(position).add(cameraTarget.setFromSpherical(spherical));
+        camera.lookAt(position);
+        return;
+    }
+
+    if (flightCamera === 'observer') {
+        camera.position.copy(observerPosition);
+        camera.lookAt(position);
+        return;
+    }
+
+    const target = resolveRelativeOffset(0, 10, -21, drone.direction).add(position);
+    target.y = Math.max(target.y, getGroundHeightAt(target.x, target.z) + 3);
+    camera.position.lerp(target, cameraNeedsSnap ? 1 : 1 - Math.exp(-9 * dt));
+    cameraNeedsSnap = false;
+    cameraTarget.copy(position).add(resolveRelativeOffset(0, 1.6, 6, drone.direction));
+    camera.lookAt(cameraTarget);
+}
+
+let previousFrameTime;
+const animate = (timestamp = performance.now()) => {
     requestAnimationFrame(animate);
+    const dt = Math.min(0.05, Math.max(0, (timestamp - (previousFrameTime ?? timestamp)) / 1000));
+    previousFrameTime = timestamp;
+    const blocklyMode = document.body.dataset.mode === 'blockly';
     if (drone && drone.mesh) {
         enforceTerrainCollision();
-        const offset = cameraOffset.clone();
-        const spherical = new THREE.Spherical().setFromVector3(offset);
-        spherical.theta += cameraAngle.x;
-        spherical.phi += cameraAngle.y;
-        spherical.phi = Math.max(THREE.MathUtils.degToRad(10), Math.min(THREE.MathUtils.degToRad(85), spherical.phi));
-        offset.setFromSpherical(spherical);
-        camera.position.copy(drone.mesh.position).add(offset);
-        camera.lookAt(drone.mesh.position);
-
+        advanceFlightFrame(dt, timestamp);
         updateDroneCameraPose();
+        updateMainCameraPose(dt, blocklyMode);
         updateDroneGuides();
 
         // Keep the directional light and shadow camera centered on the drone.
         if (directionalLight) {
-            directionalLight.position.set(drone.mesh.position.x, drone.mesh.position.y + 100, drone.mesh.position.z);
+            directionalLight.position.copy(drone.mesh.position).add(keyLightOffset);
             directionalLight.target.position.copy(drone.mesh.position);
             directionalLight.target.updateMatrixWorld();
         }
@@ -2109,7 +2173,7 @@ const animate = () => {
     }
     const viewportWidth = renderer.domElement.clientWidth;
     const viewportHeight = renderer.domElement.clientHeight;
-    const showDroneCameraPreview = droneCameraPanel.style.display !== 'none';
+    const showDroneCameraPreview = blocklyMode && droneCameraPanel.style.display !== 'none';
     const shouldRenderDroneCamera = showDroneCameraPreview || !!droneVideoRecording;
 
     // Render the on-board view offscreen first. The texture is composited after
@@ -2152,6 +2216,7 @@ const animate = () => {
 
 // Scene and camera reset
 const resetCameraView = () => {
+    cameraNeedsSnap = true;
     cameraAngle.x = Math.PI / 2;
     cameraAngle.y = 0;
     cameraOffset.copy(defaultCameraOffset);

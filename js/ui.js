@@ -17,6 +17,7 @@ const resetMediaSaveDirectoryBtn = document.getElementById('resetMediaSaveDirect
 const darkThemeToggle = document.getElementById('darkThemeToggle');
 const darkThemeStorageKey = 'darkThemeEnabled';
 let run = false;
+let programRunId = 0;
 let delay = 100;
 
 const applyDarkTheme = (enabled, persist = true) => {
@@ -272,6 +273,7 @@ restoreMediaSaveDirectory();
 // Camera pointer and zoom controls
 webglContainer.addEventListener('contextmenu', e => e.preventDefault());
 webglContainer.addEventListener('mousedown', e => {
+    if (document.body.dataset.mode !== 'blockly') return;
     if (e.button === 2) isRightMouseDown = true;
     if (e.button === 1) {
         cameraAngle.x += Math.PI / 2;
@@ -306,6 +308,7 @@ document.addEventListener('mousemove', e => {
     passive: true
 });
 webglContainer.addEventListener('wheel', e => {
+    if (document.body.dataset.mode !== 'blockly') return;
     e.preventDefault();
     const zoomFactor = 1 + e.deltaY * 0.001;
     cameraOffset.multiplyScalar(zoomFactor);
@@ -317,14 +320,18 @@ webglContainer.addEventListener('wheel', e => {
     passive: false
 });
 
-// Keep the renderer at 4:3 while centering it inside the available panel.
+// Keep the Blockly layout at 4:3. Flight modes fill the viewer panel.
 const updateWebGLCanvas = () => {
     if (!renderer || !camera) return;
     const containerWidth = webglContainer.clientWidth;
     const containerHeight = webglContainer.clientHeight;
+    if (!containerWidth || !containerHeight) return;
     const desiredAspect = 4 / 3;
     let newWidth, newHeight;
-    if (containerWidth / containerHeight > desiredAspect) {
+    if (document.body.dataset.mode !== 'blockly') {
+        newWidth = containerWidth;
+        newHeight = containerHeight;
+    } else if (containerWidth / containerHeight > desiredAspect) {
         newHeight = containerHeight;
         newWidth = containerHeight * desiredAspect;
     } else {
@@ -341,11 +348,9 @@ const updateWebGLCanvas = () => {
     top: 0px;
   `;
 
-    // Both views are 4:3, so scaling each dimension by sqrt(1/8) makes
-    // the preview occupy exactly one eighth of the main canvas area.
-    const previewScale = Math.sqrt(1 / 8);
-    droneCameraPanel.style.width = `${newWidth * previewScale}px`;
-    droneCameraPanel.style.height = `${newHeight * previewScale}px`;
+    const previewWidth = Math.min(newWidth, newHeight * desiredAspect) * Math.sqrt(1 / 8);
+    droneCameraPanel.style.width = `${previewWidth}px`;
+    droneCameraPanel.style.height = `${previewWidth / desiredAspect}px`;
     droneCameraPanel.style.left = `${canvasLeft + 8}px`;
     droneCameraPanel.style.top = '8px';
 
@@ -393,6 +398,9 @@ window.addEventListener('resize', () => {
 
 // Keyboard state exposed to Blockly sensor blocks
 const pressedKeys = {};
+window.addEventListener('blur', () => {
+    Object.keys(pressedKeys).forEach(key => delete pressedKeys[key]);
+});
 document.addEventListener('keydown', function(event) {
     pressedKeys[event.key] = true;
 }, {
@@ -512,6 +520,12 @@ const finishProgramExecution = () => {
     document.getElementById("stopBtn").disabled = false;
 };
 
+function cancelBlocklyExecution() {
+    programRunId++;
+    run = false;
+    document.getElementById('stopBtn').disabled = true;
+}
+
 // Program file actions and generated-code execution
 document.getElementById('newBtn').addEventListener('click', () => {
     setProgramName(defaultProgramName);
@@ -555,14 +569,16 @@ document.getElementById('fileInput').addEventListener('change', event => {
     passive: true
 });
 document.getElementById('runBtn').addEventListener('click', () => {
-    if (run) return;
+    if (run || !drone?.mesh || !scenarioReady || document.body.dataset.mode !== 'blockly') return;
+
+    const activeRunId = ++programRunId;
 
     initAudio();
     document.getElementById("stopBtn").disabled = false;
     document.getElementById("runBtn").disabled = true;
     resetScene();
 
-    Blockly.JavaScript.addReservedWords('__droneCommanderUpdateVariables');
+    Blockly.JavaScript.addReservedWords('__droneCommanderUpdateVariables,activeRunId,programRunId');
     let code = Blockly.JavaScript.workspaceToCode(workspace);
     const programVariables = getGeneratedProgramVariables();
     __droneCommanderUpdateVariables(programVariables.map(variable => [variable.displayName, undefined]));
@@ -576,22 +592,32 @@ document.getElementById('runBtn').addEventListener('click', () => {
     // Flight commands return promises. Make user procedures asynchronous and add
     // a short cooperative pause/checkpoint after each generated statement.
     code = code.replace(/\bfunction\b/g, 'async function');
-    code = code.replace(/\n/g, `;\n  ${variableSnapshotCode}await sleep(delay);delay=10;if(run!=true)return;`);
+    code = code.replace(/\n/g,
+        `;\n  if(activeRunId!==programRunId)return;${variableSnapshotCode}await sleep(delay);if(activeRunId!==programRunId)return;delay=10;`);
     const wrappedCode = `
       async function _run() {
         ${code}
-        finishProgramExecution();
+        if (activeRunId === programRunId) finishProgramExecution();
       }
       _run();
     `;
-    eval(wrappedCode);
+    const reportError = error => {
+        console.error('Unable to run the Blockly program:', error);
+        if (activeRunId === programRunId) resetPracticeFlight();
+    };
+    try {
+        eval(wrappedCode).catch(reportError);
+    } catch (error) {
+        reportError(error);
+    }
 }, {
     passive: true
 });
 
 window.handleDroneCollisionEmergency = () => {
     cancelDroneVideoRecording();
-    run = false;
+    cancelBlocklyExecution();
+    handlePracticeCollision();
     document.getElementById("runBtn").disabled = true;
     document.getElementById("stopBtn").disabled = false;
 };
@@ -602,13 +628,7 @@ window.finishDroneCollisionEmergency = () => {
 };
 
 document.getElementById('stopBtn').addEventListener('click', () => {
-    cancelDroneVideoRecording();
-    run = false;
-    cancelDroneCommands();
-    stopDroneSound();
-    resetScene();
-    document.getElementById("runBtn").disabled = false;
-    document.getElementById("stopBtn").disabled = true;
+    resetPracticeFlight();
 }, {
     passive: true
 });
@@ -748,6 +768,7 @@ document.getElementById('scenarioSelect').addEventListener('change', function() 
     if (!selectedScenario) return;
     localStorage.setItem(scenarioStorageKey, selectedScenario);
     loadScenario(selectedScenario);
+    resetPracticeFlight();
 });
 
 document.getElementById('graphicsSelect').addEventListener('change', function() {
@@ -784,11 +805,11 @@ function loadScenarioList() {
             data.forEach(scenario => {
                 const option = document.createElement('option');
                 option.value = scenario.file;
-                option.text = scenario.name;
+                option.text = document.documentElement.lang === 'it' ? scenario.name : (scenario.nameEn || scenario.name);
                 scenarioSelect.appendChild(option);
             });
             const savedScenario = localStorage.getItem(scenarioStorageKey);
-            scenarioSelect.value = data.some(scenario => scenario.file === savedScenario) ? savedScenario : '';
+            scenarioSelect.value = data.some(scenario => scenario.file === savedScenario) ? savedScenario : data[0]?.file;
             loadScenario(scenarioSelect.value);
         })
         .catch(err => console.error('Unable to load the scenario list:', err));

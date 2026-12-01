@@ -13,6 +13,7 @@ window.addEventListener('load', () => {
         initBlockly();
         restoreProgramFromLocalStorage();
         initThree();
+        initializeFlightControls();
         document.getElementById('graphicsSelect').value = graphicsProfileName;
         applyGraphicsProfile(graphicsProfileName);
         updateWebGLCanvas();
