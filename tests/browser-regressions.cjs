@@ -292,7 +292,7 @@ test('Mystery Photo supports handover, comparison, role swap, timed retry and re
 
 test('Metropolis inspection supports retaking the picture and switching to Mystery Photo', async () => {
     await visitScenario('metropoli.json');
-    await waitFor('dockObjective.textContent === "Inspect the sculpture" && !dockAction.disabled');
+    await waitFor('dockObjective.textContent === "Find the orange-and-blue sculpture" && !dockAction.disabled');
     await evaluate('dockAction.click(); manualTakeoff.click()');
     await waitFor('getFlightState().phase === "flying"');
     await evaluate('drone.moveToInternal(-15, 14, 0, undefined, false)');
@@ -301,6 +301,7 @@ test('Metropolis inspection supports retaking the picture and switching to Myste
         await evaluate('graphicsSelect.value = ' + JSON.stringify(profile) +
             '; graphicsSelect.dispatchEvent(new Event("change")); dockAction.click()');
         assert.equal(await evaluate('roundHeading.textContent'), 'Inspect your picture');
+        assert.equal(await evaluate('roundInstruction.textContent'), 'Can you see both the sculpture and the wooden roof in your photo?');
         assert.ok(await evaluate(`(() => {
             const canvas = clueFigure.querySelector('canvas');
             const rgba = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;

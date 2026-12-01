@@ -5,12 +5,12 @@ function createScenarioActivities(flight) {
     const choice = el('activityChoice'), dialog = el('photoRound');
     const primary = el('roundPrimary'), secondary = el('roundSecondary'), pinned = el('pinnedClue');
     const names = { gate: 'Fly through a gate', dock: 'Land on the island dock',
-        photo: 'Mystery Photo', sculpture: 'Inspect the sculpture' };
+        photo: 'Mystery Photo', sculpture: 'Find the orange-and-blue sculpture' };
     const options = { 'campo.json': ['gate', 'dock'], 'citta.json': ['photo'],
         'metropoli.json': ['sculpture', 'photo'], 'isola.json': ['dock', 'photo'] };
     const briefs = {
         gate: 'Pick an orange-and-white gate. Record a pass under its bar, then change the approach in Blockly.',
-        sculpture: 'Frame the orange-and-blue sculpture and the wooden pergola in one onboard photo.',
+        sculpture: 'Take a photo with the drone’s camera that shows both the sculpture and the wooden roof beside it.',
         photo: 'Make a picture clue for another pilot. Can they find where you took it?',
     };
     let kind = 'dock', phase = 'invite', available = [], previous = null;
@@ -174,8 +174,8 @@ function createScenarioActivities(flight) {
             const inspect = phase === 'inspect';
             phase = inspect ? 'inspectReview' : 'review';
             openDialog(inspect ? 'Inspect your picture' : 'Keep this clue?', t(inspect ?
-                'Can you see the sculpture and pergola together?' : 'Leave enough of a landmark for your friend to recognize.'),
-                inspect ? 'Both in frame' : 'Hand over', 'Retake photo', clue);
+                'Can you see both the sculpture and the wooden roof in your photo?' : 'Leave enough of a landmark for your friend to recognize.'),
+                inspect ? 'Yes, I see both' : 'Hand over', 'Retake photo', clue);
         } else if (phase === 'search') {
             if (extra) {
                 if (pinned.hidden) {
@@ -247,7 +247,7 @@ function createScenarioActivities(flight) {
                 'Frame a detail near the striped kiosk, fountain or bus shelter.' : 'Frame a recognizable detail with the onboard camera.', 'Take clue photo'],
             search: ['Find the viewpoint', 'Fly, hover or land. Compare your camera view when you think you have found it.', 'Compare view'],
             result: ['Viewpoint found!', 'Land and open the finder’s route as blocks. Change a turn and predict the new view.', endAction],
-            inspect: ['Frame the sculpture and pergola', 'Look in the western plaza for the blue-and-orange sculpture and the slatted roof.', 'Take inspection photo'],
+            inspect: ['Find the orange-and-blue sculpture', 'Fly to the western plaza. Move until you can see the sculpture and the wooden roof together.', 'Take photo'],
             inspected: ['Inspection complete', recording || saved ?
                 'Land and open your route as blocks. Change a turn to photograph a second angle.' :
                 'Try another angle. Start from the launch pad to record the next flight.', endAction],
