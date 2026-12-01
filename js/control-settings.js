@@ -3,6 +3,7 @@
     const { defaultKeyboardBindings, defaultGamepadBindings } = isNode
         ? require('./manual-flight.js')
         : manualFlight;
+    const { t } = isNode ? require('./localization.js').createLocale('en') : DroneLocale;
     const storageKey = 'droneCommanderControls';
     const keyboardActions = {
         up: 'Climb', down: 'Descend', yawLeft: 'Yaw left', yawRight: 'Yaw right',
@@ -83,7 +84,7 @@
 
         function element(parent, tag, { text, className } = {}) {
             const node = controlsDocument.createElement(tag);
-            if (text) node.textContent = text;
+            if (text) node.textContent = t(text);
             if (className) node.className = className;
             parent.append(node);
             return node;
@@ -141,14 +142,14 @@
             const row = element(gamepadGroup, 'div', { className: 'flight-axis-setting' });
             element(row, 'span', { text: label });
             const select = element(row, 'select');
-            select.setAttribute('aria-label', label + ' axis');
+            select.setAttribute('aria-label', t('{action} axis', { action: t(label) }));
             axisNames.forEach((name, axis) => {
                 element(select, 'option', { text: name }).value = String(axis);
             });
             const reverseLabel = element(row, 'label');
             const reverse = element(reverseLabel, 'input');
             reverse.type = 'checkbox';
-            reverse.setAttribute('aria-label', 'Reverse ' + label.toLowerCase() + ' axis');
+            reverse.setAttribute('aria-label', t('Reverse {action} axis', { action: t(label).toLowerCase() }));
             element(reverseLabel, 'span', { text: 'Reverse' });
             gamepadRows[action] = { select, reverse };
             select.addEventListener('change', () => {
@@ -247,9 +248,9 @@
             touchCheckbox.checked = settings.touch;
             touchRoot.hidden = !settings.touch || !isManual() || details.open;
             for (const [action, button] of Object.entries(keys)) {
-                const text = capturing === action ? 'Press a key' : keyLabel(settings.keyboard[action]);
+                const text = capturing === action ? t('Press a key') : keyLabel(settings.keyboard[action]);
                 button.textContent = text;
-                button.setAttribute('aria-label', keyboardActions[action] + ' key. ' + text);
+                button.setAttribute('aria-label', t('{action} key. {key}', { action: t(keyboardActions[action]), key: text }));
             }
             for (const [action, { select, reverse }] of Object.entries(gamepadRows)) {
                 select.value = String(settings.gamepad[action].axis);

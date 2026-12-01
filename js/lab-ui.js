@@ -2,6 +2,7 @@
 // simulator controller and its mode/session checks.
 (() => {
     const flight = window.droneCommanderFlight;
+    const { t, error: translateError } = DroneLocale;
     const academyPanel = document.getElementById('academyPanel');
     const pythonPanel = document.getElementById('pythonPanel');
     const source = document.getElementById('pythonSource');
@@ -36,7 +37,7 @@
         '    drone.move_forward(100)',
         '    drone.rotate_clockwise(90)',
         '',
-        'print("Height (cm):", drone.get_height())',
+        'print(' + JSON.stringify(t('Height (cm):')) + ', drone.get_height())',
         'drone.land()',
         'drone.end()'
     ].join('\n');
@@ -63,17 +64,19 @@
             if (path) {
                 const response = await fetch(path);
                 if (!response.ok) throw new Error('The example could not be loaded.');
-                code = await response.text();
+                code = (await response.text()).replace(/\bprint\("([^"]+)"/g, (_match, label) =>
+                    'print(' + JSON.stringify(t(label)));
             }
             if (activeRun || flight.getState().mode !== 'python' ||
                 source.value !== original || exampleSelect.value !== choice) return;
             source.value = code;
             source.dispatchEvent(new Event('input'));
-            status.textContent = choice === 'square'
+            status.textContent = t(choice === 'square'
                 ? 'Example loaded.'
-                : 'Example loaded. Select Flight Field for the vision course.';
+                : 'Example loaded. Select Flight Field for the vision course.');
         } catch (error) {
-            status.textContent = error.message;
+            console.warn('Unable to load the Python example:', error);
+            status.textContent = t('The example could not be loaded.');
         }
     });
 
@@ -91,7 +94,7 @@
         activeRun = null;
         current?.controller.abort();
         current?.session.stop();
-        status.textContent = message;
+        status.textContent = t(message);
         refreshPython(flight.getState());
     }
 
@@ -134,7 +137,7 @@
                 const frame = SimulatedCamera.capture(lens);
                 const pixels = new Uint8ClampedArray(frame.pixels.buffer);
                 frameCanvas.getContext('2d').putImageData(new ImageData(pixels, frame.width, frame.height), 0, 0);
-                frameCaption.textContent = lens === 'down' ? 'Downward camera' : 'Forward camera';
+                frameCaption.textContent = t(lens === 'down' ? 'Downward camera' : 'Forward camera');
                 framePreview.hidden = false;
                 return frame;
             }
@@ -153,13 +156,13 @@
         try {
             session = flight.startPython();
         } catch (error) {
-            status.textContent = error.message;
+            status.textContent = translateError(error);
             return;
         }
         const controller = new AbortController();
         const current = { session, controller };
         activeRun = current;
-        status.textContent = 'Running…';
+        status.textContent = t('Running…');
         output.textContent = '';
         output.hidden = true;
         framePreview.hidden = true;
@@ -170,12 +173,12 @@
             });
             if (activeRun !== current) return;
             session.finish();
-            status.textContent = 'Script complete.';
+            status.textContent = t('Script complete.');
         } catch (error) {
             if (activeRun !== current) return;
             activeRun = null;
             session.stop();
-            status.textContent = error.message;
+            status.textContent = translateError(error);
             refreshPython(flight.getState());
         } finally {
             if (activeRun === current) {
@@ -190,7 +193,7 @@
             stopScript('Script stopped. Aircraft reset.');
         } else {
             flight.reset();
-            status.textContent = 'Aircraft reset.';
+            status.textContent = t('Aircraft reset.');
         }
     });
 
@@ -245,7 +248,7 @@
                 const xml = await response.text();
                 if (request !== exampleRequest || flight.getState().mode !== 'academy') return;
                 const hasProgram = workspace.getAllBlocks(false).some(block => block.type !== 'start_block');
-                if (hasProgram && !window.confirm('Replace the current Blockly program with this example?')) return;
+                if (hasProgram && !window.confirm(t('Replace the current Blockly program with this example?'))) return;
                 if (!loadWorkspaceFromXmlText(xml, false)) throw new Error('The example could not be opened.');
                 setProgramName(path.split('/').pop());
                 saveProgramToLocalStorage();
@@ -256,7 +259,7 @@
                 }
                 flight.setMode('blockly');
             } catch (error) {
-                if (request === exampleRequest) feedback.textContent = error.message;
+                if (request === exampleRequest) feedback.textContent = translateError(error);
             }
         }
     });
@@ -273,18 +276,21 @@
     window.addEventListener('dronecommander:flightframe', ({ detail }) => {
         if (detail.mode === 'python') refreshPython(detail);
     });
-    window.addEventListener('dronecommander:flightreset', () => {
+    window.addEventListener('dronecommander:flightreset', ({ detail }) => {
         if (!activeRun) return;
         const current = activeRun;
         activeRun = null;
         current.controller.abort();
-        status.textContent = 'Script stopped. Aircraft reset.';
+        status.textContent = t(detail.reason === 'focus-lost'
+            ? 'Script interrupted because the window lost focus. Aircraft reset.'
+            : 'Script stopped. Aircraft reset.');
+        refreshPython(detail);
     });
     window.addEventListener('dronecommander:collision', () => {
         if (!activeRun) return;
         const current = activeRun;
         activeRun = null;
         current.controller.abort();
-        status.textContent = 'Collision. Automatic simulated landing.';
+        status.textContent = t('Collision. Automatic simulated landing.');
     });
 })();

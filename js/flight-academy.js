@@ -1,7 +1,9 @@
 (function () {
     'use strict';
 
-    const ghost = typeof module === 'object' && module.exports ? require('./academy-ghost.js') : window.AcademyGhost;
+    const isNode = typeof module === 'object' && module.exports;
+    const ghost = isNode ? require('./academy-ghost.js') : window.AcademyGhost;
+    const { t, number } = isNode ? require('./localization.js').createLocale('en') : DroneLocale;
     const STORAGE_KEY = 'droneCommanderAcademyBests';
     const FIELD = 'campo.json';
     const HOVER_HEIGHT = 0.32;
@@ -236,30 +238,30 @@
         const right = dx * Math.sin(heading) - dz * Math.cos(heading);
         const vertical = target.y - from.y;
         const parts = [];
-        if (Math.abs(forward) > 0.05) parts.push(`${meters(Math.abs(forward))} ${forward > 0 ? 'ahead' : 'back'}`);
-        if (Math.abs(right) > 0.05) parts.push(`${meters(Math.abs(right))} ${right > 0 ? 'right' : 'left'}`);
-        if (Math.abs(vertical) > 0.06) parts.push(`${meters(Math.abs(vertical))} ${vertical > 0 ? 'above' : 'below'}`);
-        return parts.join(' · ') || 'Over target';
+        if (Math.abs(forward) > 0.05) parts.push(t(forward > 0 ? '{distance} ahead' : '{distance} back', { distance: meters(Math.abs(forward)) }));
+        if (Math.abs(right) > 0.05) parts.push(t(right > 0 ? '{distance} right' : '{distance} left', { distance: meters(Math.abs(right)) }));
+        if (Math.abs(vertical) > 0.06) parts.push(t(vertical > 0 ? '{distance} above' : '{distance} below', { distance: meters(Math.abs(vertical)) }));
+        return parts.join(' · ') || t('Over target');
     }
 
     function feedback(id, state) {
         const lesson = lessons[id];
         const { result, airborne, departed, progress } = state;
-        if (result?.collisions) return 'Collision. Retry and leave more space around the obstacle.';
-        if (result?.passed) return 'Lesson complete. Try again to improve your accuracy.';
-        if (result && !airborne) return 'Let takeoff complete before landing.';
-        if (result && progress < lesson.steps) return 'Complete every step before landing and try again.';
-        if (result) return `Touch down within ${meters(lesson.tolerance)} of the target on your next attempt.`;
-        if (!airborne) return departed ? 'Climbing to hover height.' : 'Use Take off to begin, then fly the lesson.';
-        if (id === 'hover' && !progress) return 'Release the controls near the launch point and let the drone settle.';
-        if (id === 'orientation' && progress < lesson.steps) return `Turn to ${HEADINGS[progress]}° and hold for half a second.`;
-        if (id === 'square' && progress < lesson.steps) return `Fly to corner ${progress + 1} of ${lesson.steps} at takeoff height.`;
+        if (result?.collisions) return t('Collision. Retry and leave more space around the obstacle.');
+        if (result?.passed) return t('Lesson complete. Try again to improve your accuracy.');
+        if (result && !airborne) return t('Let takeoff complete before landing.');
+        if (result && progress < lesson.steps) return t('Complete every step before landing and try again.');
+        if (result) return t('Touch down within {distance} of the target on your next attempt.', { distance: meters(lesson.tolerance) });
+        if (!airborne) return t(departed ? 'Climbing to hover height.' : 'Use Take off to begin, then fly the lesson.');
+        if (id === 'hover' && !progress) return t('Release the controls near the launch point and let the drone settle.');
+        if (id === 'orientation' && progress < lesson.steps) return t('Turn to {heading}° and hold for half a second.', { heading: HEADINGS[progress] });
+        if (id === 'square' && progress < lesson.steps) return t('Fly to corner {current} of {total} at takeoff height.', { current: progress + 1, total: lesson.steps });
         if (id === 'gates' && progress < lesson.steps) {
-            return `Pass under gate ${progress + 1} of ${lesson.steps} from the launch side.`;
+            return t('Pass under gate {current} of {total} from the launch side.', { current: progress + 1, total: lesson.steps });
         }
-        if (id === 'precision') return 'Center over the H, let horizontal motion settle, then land.';
-        if (id === 'gates') return 'All gates cleared. Find an open patch and land.';
-        return 'Return to the launch point, settle into a hover and land.';
+        if (id === 'precision') return t('Center over the H, let horizontal motion settle, then land.');
+        if (id === 'gates') return t('All gates cleared. Find an open patch and land.');
+        return t('Return to the launch point, settle into a hover and land.');
     }
 
     function mount(root, { onStart, onBlockly } = {}) {
@@ -278,14 +280,14 @@
         function element(parent, tag, className, copy) {
             const node = doc.createElement(tag);
             if (className) node.className = className;
-            if (copy) node.textContent = copy;
+            if (copy) node.textContent = t(copy);
             parent.append(node);
             return node;
         }
 
         element(root, 'h2', 'academy-heading', 'Flight Academy');
         const select = element(root, 'select', 'academy-lessons');
-        select.setAttribute('aria-label', 'Flight lesson');
+        select.setAttribute('aria-label', t('Flight lesson'));
         for (const [id, lesson] of Object.entries(lessons)) {
             element(select, 'option', '', lesson.title).value = id;
         }
@@ -316,9 +318,9 @@
             const waypoint = attempt?.getTarget();
             const result = state?.result;
             const record = bests[selected];
-            description.textContent = lesson.description;
+            description.textContent = t(lesson.description);
             select.disabled = startButton.disabled = starting;
-            startButton.textContent = starting ? 'Loading Flight Field…' : state ? 'Retry lesson' : 'Start lesson';
+            startButton.textContent = t(starting ? 'Loading Flight Field…' : state ? 'Retry lesson' : 'Start lesson');
             blocklyButton.hidden = !lesson.example || !onBlockly;
             blocklyButton.disabled = starting;
             const guide = waypoint && latest && (state.airborne || selected === 'precision')
@@ -328,29 +330,36 @@
             target.hidden = !guide;
 
             const metrics = [];
-            if (state?.departed || result) metrics.push(`${state.elapsed.toFixed(1)} s elapsed`);
+            if (state?.departed || result) metrics.push(t('{time} s elapsed', { time: number(state.elapsed, 1) }));
             if (state && selected === 'hover') {
                 const seconds = state.progress ? HOVER_SECONDS : Math.floor(state.hoverSeconds * 10) / 10;
-                metrics.push(`${seconds.toFixed(1)}/3 s steady`);
+                metrics.push(t('{time}/3 s steady', { time: number(seconds, 1) }));
             }
-            if (state && selected === 'gates') metrics.push(`${state.progress}/${lesson.steps} gates`);
-            if (state && ['orientation', 'square'].includes(selected)) metrics.push(`${state.progress}/${lesson.steps} steps`);
-            if (result?.landingError != null) metrics.push(`${meters(result.landingError)} landing error`);
-            if (result) metrics.push(`${result.collisions} collisions`, `Score ${result.score}/100`);
+            if (state && selected === 'gates') metrics.push(t('{current}/{total} gates', { current: state.progress, total: lesson.steps }));
+            if (state && ['orientation', 'square'].includes(selected)) metrics.push(t('{current}/{total} steps', { current: state.progress, total: lesson.steps }));
+            if (result?.landingError != null) metrics.push(t('{distance} landing error', { distance: meters(result.landingError) }));
+            if (result) metrics.push(
+                t(result.collisions === 1 ? '{count} collision' : '{count} collisions', { count: result.collisions }),
+                t('Score {score}/100', { score: result.score })
+            );
             stats.textContent = metrics.join(' · ');
             stats.hidden = metrics.length === 0;
-            const message = startError || (starting ? 'Preparing the flight field.' : state ? feedback(selected, state) :
-                'Start the lesson to track your flight and earn a score.');
+            const message = startError || (starting ? t('Preparing the flight field.') : state ? feedback(selected, state) :
+                t('Start the lesson to track your flight and earn a score.'));
             if (status.textContent !== message) status.textContent = message;
-            best.textContent = record ? `Personal best ${record.score}/100 · ${record.elapsed.toFixed(1)} s` : '';
+            best.textContent = record
+                ? t('Personal best {score}/100 · {time} s', { score: record.score, time: number(record.elapsed, 1) })
+                : '';
             best.hidden = !record;
             ghostControl.hidden = !record?.track;
             ghostToggle.disabled = starting;
             ghostStatus.hidden = ghostControl.hidden || !ghostToggle.checked;
             scoring.textContent = selected === 'gates'
-                ? 'Fly through all five gates in order and land. Passing through their centers earns 100. The score drops with average sideways error.'
-                : `Finish every step and land within ${meters(lesson.tolerance)} of the target. Centered landings earn 100. The score drops as the landing error grows.`;
-            scoring.textContent += ' Collisions end the attempt. Time breaks ties between equally accurate flights.';
+                ? t('Fly through all five gates in order and land. Passing through their centers earns 100. The score drops with average sideways error.')
+                : t('Finish every step and land within {distance} of the target. Centered landings earn 100. The score drops as the landing error grows.', {
+                    distance: meters(lesson.tolerance)
+                });
+            scoring.textContent += ' ' + t('Collisions end the attempt. Time breaks ties between equally accurate flights.');
         }
 
         function updateGhost() {
@@ -417,7 +426,7 @@
                 attempt = createAttempt(id);
             } catch {
                 if (preparing !== revision) return;
-                startError = 'The Flight Field could not be prepared. Try starting the lesson again.';
+                startError = t('The Flight Field could not be prepared. Try starting the lesson again.');
             } finally {
                 if (preparing === revision) {
                     starting = false;

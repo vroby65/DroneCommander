@@ -361,9 +361,11 @@
             '*': (a, b) => a * b,
             '/': (a, b) => a / b
         };
+        // Python Booleans compare equal to their integer values. Keep text distinct.
+        const equalityValue = value => typeof value === 'boolean' ? Number(value) : value;
         const comparisons = {
-            '==': (a, b) => a === b,
-            '!=': (a, b) => a !== b,
+            '==': (a, b) => equalityValue(a) === equalityValue(b),
+            '!=': (a, b) => equalityValue(a) !== equalityValue(b),
             '<': (a, b) => a < b,
             '<=': (a, b) => a <= b,
             '>': (a, b) => a > b,

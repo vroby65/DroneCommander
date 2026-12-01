@@ -18,7 +18,6 @@ const darkThemeToggle = document.getElementById('darkThemeToggle');
 const darkThemeStorageKey = 'darkThemeEnabled';
 let run = false;
 let programRunId = 0;
-let delay = 100;
 
 const applyDarkTheme = (enabled, persist = true) => {
     document.documentElement.classList.toggle('dark-theme', enabled);
@@ -527,7 +526,10 @@ function cancelBlocklyExecution() {
 }
 
 // Program file actions and generated-code execution
+let programFileRequest = 0;
 document.getElementById('newBtn').addEventListener('click', () => {
+    programFileRequest++;
+    document.getElementById('fileInput').value = '';
     setProgramName(defaultProgramName);
     loadWorkspaceFromXmlText(defaultWorkspaceXmlText);
     __droneCommanderUpdateVariables([]);
@@ -554,21 +556,31 @@ document.getElementById('loadBtn').addEventListener('click', () => {
 document.getElementById('fileInput').addEventListener('change', event => {
     const file = event.target.files[0];
     if (!file) return;
+    const request = ++programFileRequest;
     const reader = new FileReader();
+    const reportImportError = () => alert(DroneLocale.t('Could not open this Blockly program.'));
+    reader.onerror = () => {
+        if (request === programFileRequest) reportImportError();
+    };
+    reader.onloadend = () => {
+        if (request === programFileRequest) event.target.value = '';
+    };
     reader.onload = e => {
+        if (request !== programFileRequest) return;
         const xmlText = e.target.result;
         if (loadWorkspaceFromXmlText(xmlText, false)) {
             setProgramName(file.name);
             saveProgramToLocalStorage();
             __droneCommanderUpdateVariables([]);
+        } else {
+            reportImportError();
         }
-        event.target.value = '';
     };
     reader.readAsText(file);
 }, {
     passive: true
 });
-document.getElementById('runBtn').addEventListener('click', () => {
+document.getElementById('runBtn').addEventListener('click', async () => {
     if (run || !drone?.mesh || !scenarioReady || document.body.dataset.mode !== 'blockly') return;
 
     const activeRunId = ++programRunId;
@@ -578,37 +590,38 @@ document.getElementById('runBtn').addEventListener('click', () => {
     document.getElementById("runBtn").disabled = true;
     resetScene();
 
-    Blockly.JavaScript.addReservedWords('__droneCommanderUpdateVariables,activeRunId,programRunId');
-    let code = Blockly.JavaScript.workspaceToCode(workspace);
-    const programVariables = getGeneratedProgramVariables();
-    __droneCommanderUpdateVariables(programVariables.map(variable => [variable.displayName, undefined]));
-    const variableSnapshotCode = programVariables.length ?
-        `__droneCommanderUpdateVariables([${programVariables.map(variable =>
-            `[${JSON.stringify(variable.displayName)}, typeof ${variable.codeName} === 'undefined' ? undefined : ${variable.codeName}]`
-        ).join(',')}]);` : '';
-    delay = 10;
     run = true;
 
-    // Flight commands return promises. Make user procedures asynchronous and add
-    // a short cooperative pause/checkpoint after each generated statement.
-    code = code.replace(/\bfunction\b/g, 'async function');
-    code = code.replace(/\n/g,
-        `;\n  if(activeRunId!==programRunId)return;${variableSnapshotCode}await sleep(delay);if(activeRunId!==programRunId)return;delay=10;`);
-    const wrappedCode = `
-      async function _run() {
-        ${code}
+    try {
+        const generator = Blockly.JavaScript;
+        const programVariables = getGeneratedProgramVariables();
+        const updateVariables = values => __droneCommanderUpdateVariables(programVariables.map(
+            ({ displayName }, index) => [displayName, values[index]]
+        ));
+        const __droneCommanderBlocklyCheckpoint = async values => {
+            if (activeRunId !== programRunId) return false;
+            if (values.length) updateVariables(values);
+            await sleep(10);
+            return activeRunId === programRunId;
+        };
+        updateVariables([]);
+        const snapshots = programVariables.map(({ codeName }) =>
+            `typeof ${codeName} === 'undefined' ? undefined : ${codeName}`);
+        // Blockly adds statement suffixes at statement boundaries and within loop
+        // bodies, even for empty loops. Generated synchronous helpers stay intact.
+        const previousSuffix = generator.STATEMENT_SUFFIX;
+        let code;
+        try {
+            generator.STATEMENT_SUFFIX = `if (!await __droneCommanderBlocklyCheckpoint([${snapshots.join(',')}])) return;\n`;
+            code = generator.workspaceToCode(workspace);
+        } finally {
+            generator.STATEMENT_SUFFIX = previousSuffix;
+        }
+        await eval(`(async () => {\n${code}\n})()`);
         if (activeRunId === programRunId) finishProgramExecution();
-      }
-      _run();
-    `;
-    const reportError = error => {
+    } catch (error) {
         console.error('Unable to run the Blockly program:', error);
         if (activeRunId === programRunId) resetPracticeFlight();
-    };
-    try {
-        eval(wrappedCode).catch(reportError);
-    } catch (error) {
-        reportError(error);
     }
 }, {
     passive: true
@@ -682,19 +695,19 @@ document.addEventListener('mouseup', () => {
 });
 
 // Localization and application selectors
-const loadedLanguageFiles = new Set(['en']);
 const scenarioStorageKey = 'selectedScenario';
 
 function loadLanguageFile(lang, callback) {
-    if (loadedLanguageFiles.has(lang)) {
-        if (callback) callback();
+    if (lang !== 'it') {
+        callback();
         return;
     }
-    var script = document.createElement('script');
-    script.src = 'libs/Msg/' + lang + '.js';
-    script.onload = function() {
-        loadedLanguageFiles.add(lang);
-        if (callback) callback();
+    const script = document.createElement('script');
+    script.src = 'libs/Msg/it.js';
+    script.onload = callback;
+    script.onerror = () => {
+        localStorage.setItem('selectedLanguage', 'en');
+        location.reload();
     };
     document.head.appendChild(script);
 }
@@ -745,20 +758,12 @@ function applyLocalizedStrings() {
     }
 }
 
-function updateLanguage(selectedLang) {
-    const currentLang = localStorage.getItem('selectedLanguage') || 'en';
-    localStorage.setItem('selectedLanguage', selectedLang);
-    applyLocalizedStrings();
-    if (selectedLang !== currentLang) {
+document.getElementById('languageSelect').addEventListener('change', event => {
+    const nextLanguage = event.target.value;
+    if (['en', 'it'].includes(nextLanguage) && nextLanguage !== DroneLocale.language) {
+        localStorage.setItem('selectedLanguage', nextLanguage);
         location.reload();
     }
-}
-
-document.getElementById('languageSelect').addEventListener('change', function() {
-    var selectedLang = this.value;
-    loadLanguageFile(selectedLang, function() {
-        updateLanguage(selectedLang);
-    });
 }, {
     passive: true
 });
@@ -778,20 +783,7 @@ document.getElementById('graphicsSelect').addEventListener('change', function() 
 });
 
 document.getElementById('helpBtn').addEventListener('click', function() {
-    const lang = document.getElementById('languageSelect').value;
-    const helpFiles = {
-        en: 'doc/help.html',
-        it: 'doc/help-it.html',
-        fr: 'doc/help-fr.html',
-        de: 'doc/help-de.html',
-        es: 'doc/help-es.html',
-        pt: 'doc/help-pt.html',
-        ar: 'doc/help-ar.html',
-        zh: 'doc/help-zh.html',
-        ko: 'doc/help-ko.html',
-        ja: 'doc/help-ja.html'
-    };
-    const helpPage = helpFiles[lang] || 'doc/help.html';
+    const helpPage = DroneLocale.language === 'it' ? 'doc/help-it.html' : 'doc/help.html';
     window.open(helpPage, '_blank');
 });
 

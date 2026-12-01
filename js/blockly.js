@@ -601,31 +601,29 @@ Blockly.JavaScript.forBlock['sensor_speed'] = block => {
 Blockly.JavaScript.forBlock['start_block'] = block => '';
 Blockly.JavaScript.forBlock['end_block'] = block => '';
 
-const originalProcedureCallReturn = Blockly.JavaScript.forBlock['procedures_callreturn'];
-if (originalProcedureCallReturn) {
-    // User-defined Blockly procedures participate in the asynchronous flight sequence.
-    Blockly.JavaScript.forBlock['procedures_callnoreturn'] = (block, generator) => {
-        const call = originalProcedureCallReturn(block, generator)[0];
-        return 'await ' + call + ';\n';
-    };
-    Blockly.JavaScript.forBlock['procedures_callreturn'] = (block, generator) => {
-        const call = originalProcedureCallReturn(block, generator)[0];
-        return ['await ' + call, Blockly.JavaScript.ORDER_NONE];
-    };
-}
-
-// Emit random integers inline. The program runner converts generated functions to
-// async functions, which is incompatible with Blockly's synchronous helper here.
-Blockly.JavaScript.forBlock['math_random_int'] = (block, generator) => {
-    var from = generator.valueToCode(block, 'FROM', Blockly.JavaScript.ORDER_NONE) || '0';
-    var to = generator.valueToCode(block, 'TO', Blockly.JavaScript.ORDER_NONE) || '0';
-    var code = 'Math.floor(Math.random() * (' + to + ' - ' + from + ' + 1) + ' + from + ')';
-    return [code, Blockly.JavaScript.ORDER_FUNCTION_CALL];
+// Flight blocks are asynchronous, so await user procedures that may call them.
+// Blockly's built-in expression helpers keep their synchronous calling convention.
+const generateProcedureDefinition = Blockly.JavaScript.forBlock.procedures_defreturn;
+const generateProcedureCall = Blockly.JavaScript.forBlock.procedures_callreturn;
+const generateAsyncProcedure = (block, generator) => {
+    generateProcedureDefinition(block, generator);
+    const name = generator.nameDB_.getName(block.getFieldValue('NAME'), Blockly.Names.NameType.PROCEDURE);
+    const definitionKey = '%' + name;
+    generator.definitions_[definitionKey] = generator.definitions_[definitionKey].replace(/^function /m, 'async function ');
+    return null;
 };
+Blockly.JavaScript.forBlock.procedures_defnoreturn = generateAsyncProcedure;
+Blockly.JavaScript.forBlock.procedures_defreturn = generateAsyncProcedure;
+Blockly.JavaScript.forBlock.procedures_callreturn = (block, generator) => {
+    const [call] = generateProcedureCall(block, generator);
+    return ['await ' + call, generator.ORDER_AWAIT];
+};
+Blockly.JavaScript.addReservedWords('__droneCommanderBlocklyCheckpoint,drone,waitSeconds,isKeyPressed');
+
 // Workspace persistence and editor lifecycle
 const autosaveWorkspaceKey = 'droneCommander.autosaveXml';
 const autosaveFileNameKey = 'droneCommander.fileName';
-const defaultProgramName = (typeof Blockly !== 'undefined' && Blockly.Msg && Blockly.Msg.BKY_FILE_NAME) || 'noname';
+const defaultProgramName = DroneLocale.t('noname');
 const defaultWorkspaceXmlText = `<xml xmlns="https://developers.google.com/blockly/xml">
   <block type="start_block" x="10" y="10"></block>
 </xml>`;
@@ -659,7 +657,32 @@ const getWorkspaceXmlText = () => {
     return Blockly.Xml.domToPrettyText(xml);
 };
 
-const parseWorkspaceXml = xmlText => new DOMParser().parseFromString(xmlText, 'text/xml').documentElement;
+const parseWorkspaceXml = xmlText => {
+    const document = new DOMParser().parseFromString(xmlText, 'text/xml');
+    const xml = document.documentElement;
+    if (xml?.nodeName !== 'xml' || document.getElementsByTagName('parsererror').length) {
+        throw new Error('Expected a Blockly XML document');
+    }
+    const allowedElements = ['block', 'variables', 'comment'];
+    if (Array.from(xml.children).some(element => !allowedElements.includes(element.nodeName))) {
+        throw new Error('Unsupported element in the Blockly workspace');
+    }
+    return xml;
+};
+
+const validateWorkspaceXml = xml => {
+    const staging = new Blockly.Workspace(workspace.options);
+    Blockly.Events.disable();
+    try {
+        Blockly.Xml.domToWorkspace(xml, staging);
+    } finally {
+        try {
+            staging.dispose();
+        } finally {
+            Blockly.Events.enable();
+        }
+    }
+};
 
 const saveProgramToLocalStorage = () => {
     if (!workspace) return;
@@ -675,11 +698,28 @@ const scheduleAutosave = event => {
 
 const loadWorkspaceFromXmlText = (xmlText, shouldAutosave = true) => {
     if (!workspace || !xmlText) return false;
+    let previousProgram;
     isRestoringWorkspace = true;
     try {
+        const xml = parseWorkspaceXml(xmlText);
+        validateWorkspaceXml(xml);
+        previousProgram = Blockly.Xml.workspaceToDom(workspace);
         workspace.clear();
-        Blockly.Xml.domToWorkspace(parseWorkspaceXml(xmlText), workspace);
+        Blockly.Xml.domToWorkspace(xml, workspace);
     } catch (error) {
+        if (previousProgram) {
+            // A rendered block can still fail to initialize after headless validation.
+            Blockly.Events.disable();
+            try {
+                workspace.clear();
+                Blockly.Xml.domToWorkspace(previousProgram, workspace);
+            } catch (restoreError) {
+                console.error('Unable to restore the Blockly program:', restoreError);
+            } finally {
+                Blockly.Events.enable();
+                workspace.setResizesEnabled?.(true);
+            }
+        }
         console.error('Unable to load the Blockly program:', error);
         return false;
     } finally {
@@ -1286,6 +1326,7 @@ const initBlockly = () => {
     };
     workspace = Blockly.inject('blocklyDiv', {
         toolbox,
+        media: 'libs/blockly-media/',
         rtl: document.documentElement.dir === 'rtl',
         renderer: 'zelos',
         theme: document.documentElement.classList.contains('dark-theme') ?

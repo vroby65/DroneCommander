@@ -2,9 +2,8 @@
 // block labels and toolbox category names capture the active translation.
 
 window.addEventListener('load', () => {
-    const savedLang = localStorage.getItem('selectedLanguage') || 'en';
-    document.documentElement.lang = savedLang;
-    document.documentElement.dir = savedLang === 'ar' ? 'rtl' : 'ltr';
+    const savedLang = DroneLocale.language;
+    DroneLocale.apply(document);
     document.getElementById('languageSelect').value = savedLang;
     loadLanguageFile(savedLang, () => {
         localStorage.setItem('selectedLanguage', savedLang);

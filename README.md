@@ -42,7 +42,7 @@ Training telemetry is simulated. The training modes use metres, seconds, and clo
 - **Scratch-style block zoom** with controls to enlarge, reduce, or reset the Blockly workspace, plus mouse-wheel and pinch zoom.
 - **Program management** with New, Save, Load, autosave to browser local storage, and remembered file names.
 - **Ryze/DJI Tello execution** through the companion [Drone Commander Tello Driver](https://github.com/vroby65/DroneCommander-Driver).
-- **Multilingual UI and help** in English, Italian, French, German, Spanish, Portuguese, Arabic, Simplified Chinese, Korean, and Japanese.
+- **English and Italian** interface and help.
 - **Resizable layout** with a Blockly editor, 3D viewer, and status panel with live program-variable values.
 
 ## Screenshots

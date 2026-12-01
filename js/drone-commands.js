@@ -635,6 +635,28 @@ let activeScenarioFile = '';
 let scenarioReady = false;
 let scenarioLoadFailed = false;
 
+function disposeScenarioResources(objects, extraMaterials = []) {
+    const geometries = new Set();
+    const materials = new Set(extraMaterials);
+    for (const object of objects) {
+        object.parent?.remove(object);
+        object.traverse(child => {
+            if (child.geometry) geometries.add(child.geometry);
+            if (Array.isArray(child.material)) child.material.forEach(material => materials.add(material));
+            else if (child.material) materials.add(child.material);
+        });
+    }
+    const textures = new Set();
+    for (const material of materials) {
+        for (const value of Object.values(material)) {
+            if (value?.isTexture) textures.add(value);
+        }
+        material.dispose();
+    }
+    for (const geometry of geometries) geometry.dispose();
+    for (const texture of textures) texture.dispose();
+}
+
 function loadScenario(file) {
     if (!file) {
         return;
@@ -644,12 +666,13 @@ function loadScenario(file) {
     scenarioReady = false;
     scenarioLoadFailed = false;
 
-    // Preserve infrastructure objects such as the drone, lights, and sky.
-    scene.children = scene.children.filter(child => child.userData.type === 'keep');
+    // Keep the infrastructure and existing terrain while the new terrain loads.
+    disposeScenarioResources(scene.children.filter(child => child.userData.type === 'scenario'));
     collisionMeshes = [];
     groundMeshes = [];
     flightObstacleBounds = [];
     collectCollisionMeshes(scene);
+    scene.children.filter(child => child.userData.ground).forEach(registerGroundMesh);
 
     fetch('backgrounds/' + file)
         .then(response => {
@@ -666,7 +689,7 @@ function loadScenario(file) {
                 if (loadId !== scenarioLoadId) return;
                 scenarioReady = terrainReady && fieldGeometryReady;
                 scenarioLoadFailed = !scenarioReady;
-                if (drone.mesh) resetScene();
+                if (drone?.mesh) resetScene();
             };
 
             // Terrain
@@ -690,12 +713,7 @@ function loadScenario(file) {
                     texture.repeat.set(planeSize / textureSize, planeSize / textureSize);
 
                     // Dispose the previous terrain before installing the new one.
-                    const oldPlanes = scene.children.filter(obj => obj.userData.ground);
-                    oldPlanes.forEach(p => {
-                        scene.remove(p);
-                        if (p.geometry) p.geometry.dispose();
-                        if (p.material) p.material.dispose();
-                    });
+                    disposeScenarioResources(scene.children.filter(obj => obj.userData.ground));
                     collisionMeshes = [];
                     groundMeshes = [];
                     flightObstacleBounds = [];
@@ -743,7 +761,6 @@ function loadScenario(file) {
                     const plane = new THREE.Mesh(geometry, planeMaterial);
                     plane.rotation.x = -Math.PI / 2;
                     plane.receiveShadow = activeGraphicsProfile.shadows;
-                    plane.userData.type = 'keep';
                     plane.userData.ground = true;
                     scene.add(plane);
                     registerCollisionMesh(plane);
@@ -760,17 +777,27 @@ function loadScenario(file) {
             if (!data.objects) return;
 
             data.objects.forEach(obj => {
+                // FileLoader can share an in-flight URL with another manager.
+                // Track this model's callbacks even when the request is shared.
+                manager.itemStart(obj.model);
                 const mtlLoader = new THREE.MTLLoader(manager);
                 mtlLoader.setPath('models/');
                 mtlLoader.load(obj.material, materials => {
-                        if (loadId !== scenarioLoadId) return;
-                        materials.preload();
+                        if (loadId !== scenarioLoadId) {
+                            manager.itemEnd(obj.model);
+                            return;
+                        }
 
                         const objLoader = new THREE.OBJLoader(manager);
                         objLoader.setMaterials(materials);
                         objLoader.setPath('models/');
                         objLoader.load(obj.model, object => {
-                                if (loadId !== scenarioLoadId) return;
+                                if (loadId !== scenarioLoadId) {
+                                    disposeScenarioResources([object], Object.values(materials.materials));
+                                    manager.itemEnd(obj.model);
+                                    return;
+                                }
+                                object.userData.type = 'scenario';
                                 object.traverse(child => {
                                     if (child.isMesh) {
                                         child.castShadow = activeGraphicsProfile.shadows;
@@ -798,12 +825,20 @@ function loadScenario(file) {
                                 object.updateMatrixWorld(true);
                                 collectCollisionMeshes(object);
                                 if (obj.model === 'details-campo.obj') fieldGeometryReady = true;
+                                manager.itemEnd(obj.model);
                             },
                             undefined,
-                            err => console.warn(`Unable to load OBJ "${obj.model}":`, err));
+                            err => {
+                                disposeScenarioResources([], Object.values(materials.materials));
+                                console.warn(`Unable to load OBJ "${obj.model}":`, err);
+                                manager.itemEnd(obj.model);
+                            });
                     },
                     undefined,
-                    err => console.warn(`Unable to load MTL "${obj.material}":`, err));
+                    err => {
+                        console.warn(`Unable to load MTL "${obj.material}":`, err);
+                        manager.itemEnd(obj.model);
+                    });
             });
         })
         .catch(err => {

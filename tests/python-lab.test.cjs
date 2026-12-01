@@ -72,6 +72,19 @@ drone.end()`, async command => {
   ]);
 });
 
+test('Python Lab compares Booleans to numbers using Python equality rules', async () => {
+  const output = [];
+  await runScript(`
+print(True == 1, False == 0, 1 == True, 0 == False)
+print(True != 1, False != 0, True == 2, True == "1")`, ({ args }) => {
+    output.push(args);
+  });
+  assert.deepEqual(output, [
+    [true, true, true, true],
+    [false, false, false, false]
+  ]);
+});
+
 test('Python Lab rejects unsupported browser, file and network operations before dispatching commands', async () => {
   for (const line of ['import js', 'import socket', 'print(open("sample.txt"))', 'drone.streamon()', 'window.localStorage']) {
     const calls = [];

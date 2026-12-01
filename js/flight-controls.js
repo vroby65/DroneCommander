@@ -91,7 +91,7 @@ function releasePythonSession() {
     session?.cancelTimer();
 }
 
-function resetPracticeFlight() {
+function resetPracticeFlight({ reason } = {}) {
     flightRevision++;
     transition = null;
     collided = false;
@@ -104,7 +104,7 @@ function resetPracticeFlight() {
     if (drone?.mesh) resetScene();
     const state = getFlightState();
     updateFlightControls(state);
-    dispatchFlightEvent('flightreset', state);
+    dispatchFlightEvent('flightreset', { ...state, reason });
 }
 
 function handlePracticeCollision() {
@@ -177,13 +177,18 @@ function updateFlightControls(state) {
     blocklyRunButton.disabled = !stable || run || selectedFlightMode !== 'blockly';
 
     if (!state.ready) {
-        manualTelemetry.textContent = state.phase === 'unavailable' ? 'Could not load the scenario' : 'Loading scenario…';
+        manualTelemetry.textContent = DroneLocale.t(state.phase === 'unavailable' ? 'Could not load the scenario' : 'Loading scenario…');
         return;
     }
     const phaseLabels = { grounded: 'On ground', flying: 'In flight', 'taking-off': 'Taking off', landing: 'Landing' };
     const label = state.collided ? 'Collision' : phaseLabels[state.phase];
     const heading = Math.round(state.heading) % 360;
-    manualTelemetry.textContent = `${label}  ·  ${state.altitude.toFixed(2)} m AGL  ·  ${state.speed.toFixed(2)} m/s  ·  ${heading}°`;
+    manualTelemetry.textContent = DroneLocale.t('{status}  ·  {altitude} m AGL  ·  {speed} m/s  ·  {heading}°', {
+        status: DroneLocale.t(label),
+        altitude: DroneLocale.number(state.altitude, 2),
+        speed: DroneLocale.number(state.speed, 2),
+        heading,
+    });
 }
 
 function advanceFlightFrame(dt, timestamp) {
@@ -266,17 +271,20 @@ document.addEventListener('keyup', event => flightKeys.delete(event.code));
 document.addEventListener('focusin', event => {
     if (flightKeys.size && blocksFlightKeys(event.target)) clearFlightInput();
 });
-window.addEventListener('blur', () => {
+function suspendFlightInput() {
     inputsSuspended = true;
-    clearFlightInput();
-});
+    if (activePythonSession) resetPracticeFlight({ reason: 'focus-lost' });
+    else clearFlightInput();
+}
+
+window.addEventListener('blur', suspendFlightInput);
 window.addEventListener('focus', () => { inputsSuspended = false; });
 document.addEventListener('visibilitychange', () => {
     inputsSuspended = document.hidden || !document.hasFocus();
-    if (inputsSuspended) clearFlightInput();
+    if (inputsSuspended) suspendFlightInput();
 });
 window.addEventListener('gamepaddisconnected', event => {
-    if (event.gamepad.index === gamepadIndex) clearFlightInput();
+    if (isManualMode() && event.gamepad.index === gamepadIndex) clearFlightInput();
 });
 
 function startPythonFlight() {

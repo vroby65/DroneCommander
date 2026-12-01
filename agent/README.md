@@ -38,7 +38,10 @@ No build step or package installation is required. Serve the repository with
 
 Run `node --test tests/*.test.cjs` for the simulator, Academy and Python tests. Scenery tests use the
 bundled Three.js loaders to check assets, materials, geometry size, clearance
-at takeoff, and flight through the training course. For manual verification,
+at takeoff, and flight through the training course. Run
+`node --test tests/browser-regressions.cjs` for browser regressions. Set `CHROME_PATH`
+if Chromium is installed outside the default location, and set `DRONECOMMANDER_URL`
+to run the same checks on a deployment. For manual verification,
 load `examples/campo-di-volo.xml` in Flight Field, switch through all four scenarios,
 inspect props and shadows, take off and land, and check the on-board camera.
 Check the browser console for missing assets. Check all three graphics profiles
