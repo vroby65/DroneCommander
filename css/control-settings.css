@@ -149,3 +149,38 @@ body[data-mode="python"] #flightControlSettings,
     pointer-events: none;
     will-change: transform;
 }
+
+@media (pointer: coarse) {
+    #flightControlSettings summary {
+        box-sizing: border-box;
+        min-height: 44px;
+    }
+
+    .flight-control-options {
+        inset-block-end: min(64px, 15dvh);
+        max-height: min(520px, 70dvh);
+        overscroll-behavior: contain;
+    }
+
+    .flight-control-footer {
+        position: sticky;
+        inset-block-end: -12px;
+        margin-inline: -12px;
+        padding: 6px 12px;
+        background: var(--paper);
+    }
+
+    .flight-touch-stick-pad {
+        width: clamp(66px, min(17vw, 22dvh), 112px);
+    }
+}
+
+@media (max-height: 350px) and (orientation: landscape) and (pointer: coarse) {
+    #touchFlightControls {
+        inset-block-end: 4px;
+    }
+
+    .flight-touch-stick-pad {
+        width: clamp(66px, 20dvh, 112px);
+    }
+}

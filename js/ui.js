@@ -319,15 +319,17 @@ webglContainer.addEventListener('wheel', e => {
     passive: false
 });
 
-// Keep the Blockly layout at 4:3. Flight modes fill the viewer panel.
+// Desktop Blockly keeps its 4:3 viewport. On compact layouts the viewer fills its panel.
 const updateWebGLCanvas = () => {
     if (!renderer || !camera) return;
     const containerWidth = webglContainer.clientWidth;
     const containerHeight = webglContainer.clientHeight;
     if (!containerWidth || !containerHeight) return;
     const desiredAspect = 4 / 3;
+    const fitAspect = document.body.dataset.mode === 'blockly' &&
+        getComputedStyle(webglContainer).aspectRatio !== 'auto';
     let newWidth, newHeight;
-    if (document.body.dataset.mode !== 'blockly') {
+    if (!fitAspect) {
         newWidth = containerWidth;
         newHeight = containerHeight;
     } else if (containerWidth / containerHeight > desiredAspect) {
@@ -357,7 +359,7 @@ const updateWebGLCanvas = () => {
     camera.updateProjectionMatrix();
 };
 
-// Keep the on-board camera at the same 4:3 aspect ratio as the main 3D view.
+// Keep the on-board camera at its own 4:3 aspect ratio.
 const updateDroneCameraCanvas = () => {
     if (!droneCamera) return;
     const previewWidth = droneCameraPanel.clientWidth;

@@ -311,24 +311,143 @@ kbd {
     border-radius: 6px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 480px) and (pointer: coarse) {
+    html body {
+        height: 100dvh;
+    }
+
     .lab-header {
         padding: 8px 10px;
-        gap: 7px 12px;
+        gap: 6px 10px;
+    }
+
+    .lab-header h1 {
+        margin: 0;
+        font-size: 18px;
+    }
+
+    .header-field, #scenarioControls {
+        min-width: 0;
+        gap: 5px;
+    }
+
+    .header-field select {
+        min-width: 0;
+        max-width: 100%;
     }
 
     .header-settings {
         margin-inline-start: 0;
     }
 
-    body:is([data-mode="academy"], [data-mode="python"]) #container {
+    #flightDeck {
+        padding: 6px 10px;
+        gap: 6px 10px;
+    }
+
+    #rightPanel #flightDeck :is(button, select) {
+        min-height: 44px;
+        margin: 0;
+    }
+
+    #flightDeck .flight-actions {
+        gap: 6px;
+    }
+
+    .flight-hud {
+        inset: 8px 8px auto auto;
+        max-width: calc(100% - 16px);
+        padding: 5px 8px;
+        gap: 2px;
+    }
+}
+
+@media (max-width: 420px) {
+    .lab-header {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .lab-header h1 {
+        font-size: 16px;
+    }
+
+    .lab-header > .header-field > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    #scenarioControls, .header-settings {
+        grid-column: 1 / -1;
+    }
+
+    #scenarioControls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #scenarioControls .header-field {
+        display: grid;
+        gap: 2px;
+    }
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+    body[data-mode="academy"] #container {
         flex-direction: column;
     }
 
-    .lab-sidebar {
-        flex: 0 0 35%;
+    #academyPanel {
+        flex: 0 0 30%;
         padding: 12px;
         border-inline-start: 0;
         border-block-start: 1px solid var(--line);
+    }
+}
+
+@media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) {
+    .lab-header {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    #scenarioControls {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .header-settings {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    #academyPanel {
+        flex-basis: clamp(185px, 34vw, 270px);
+        padding: 10px;
+    }
+}
+
+@media (pointer: coarse) {
+    #flightDeck .key-guide {
+        display: none;
+    }
+}
+
+@media (max-height: 350px) and (orientation: landscape) and (pointer: coarse) {
+    .flight-hud {
+        inset-block-start: 4px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 6px;
+        padding: 3px 6px;
+    }
+
+    #manualTelemetry {
+        font-size: 11px;
     }
 }

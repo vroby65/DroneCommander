@@ -20,6 +20,8 @@ DroneCommander is a browser-based 3D drone playground. Practise flying, try shor
 
 Free Flight and Flight Academy use Mode 2 by default for standard gamepads and touch sticks. Use **Controls** to change keyboard bindings, swap or reverse gamepad axes, and show or hide the touch sticks. The browser remembers these settings. The on-screen buttons handle takeoff, landing, and reset. Centre the gamepad after a reset or loss of focus to resume movement.
 
+On a phone, use the two on-screen sticks together to steer. Rotating the screen releases the sticks while the drone stays airborne. Touch a stick again to resume steering.
+
 Training telemetry is simulated. The training modes use metres, seconds, and clockwise heading, with 0° pointing along world −X and 90° along world −Z. The world is Y-up and uses approximately 40 scene units per metre for the training profile. The Python Lab uses centimetres for Tello-style movement commands. Blockly XML retains the original scene units. See the [milestone validation](docs/validation.md) for browser checks, device measurements, and asset provenance.
 
 ## Features

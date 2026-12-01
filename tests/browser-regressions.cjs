@@ -123,7 +123,7 @@ after(async () => {
         const parent = realpathSync(tmpdir());
         assert.equal(path.dirname(resolved), parent);
         assert.ok(path.basename(resolved).startsWith('dronecommander-test-'));
-        rmSync(resolved, { recursive: true, force: true, maxRetries: 3 });
+        rmSync(resolved, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
     }
 });
 
@@ -273,4 +273,154 @@ test('English and Italian switch controls, lessons, Blockly accessibility labels
     await evaluate("languageSelect.value = 'en'; languageSelect.dispatchEvent(new Event('change'))");
     await waitFor("document.documentElement.lang === 'en' && getFlightState().ready");
     assert.equal(await evaluate("flightModeSelect.querySelector('[value=flight]').textContent.trim()"), 'Free Flight');
+});
+
+async function mobileViewport(width, height) {
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await send('Emulation.setDeviceMetricsOverride', {
+        width, height, screenWidth: width, screenHeight: height, deviceScaleFactor: 2, mobile: true,
+        screenOrientation: { type: width > height ? 'landscapePrimary' : 'portraitPrimary', angle: width > height ? 90 : 0 }
+    });
+    await waitFor('screen.width === ' + width + ' && matchMedia("(pointer: coarse)").matches');
+}
+
+async function openMobileLanguage(language) {
+    await evaluate(`localStorage.setItem('selectedLanguage', ${JSON.stringify(language)});
+        localStorage.setItem('droneCommanderMode', 'flight');
+        localStorage.setItem('graphicsProfile', 'performance');
+        localStorage.removeItem('droneCommanderControls'); location.reload()`);
+    await waitFor(`document.documentElement.lang === '${language}' && getFlightState().ready && !touchFlightControls.hidden`);
+}
+
+async function touchPoint(selector, id = 1) {
+    const point = await evaluate(`(() => {
+        const node = document.querySelector(${JSON.stringify(selector)});
+        const box = node.getBoundingClientRect();
+        const x = box.x + box.width / 2, y = box.y + box.height / 2;
+        return { x, y, reachable: node.contains(document.elementFromPoint(x, y)) };
+    })()`);
+    assert.ok(point.reachable, selector + ' should receive touches');
+    return { id, x: point.x, y: point.y };
+}
+
+function touch(type, touchPoints = []) {
+    return send('Input.dispatchTouchEvent', { type, touchPoints });
+}
+
+async function tap(selector) {
+    await touch('touchStart', [await touchPoint(selector)]);
+    await touch('touchEnd');
+}
+
+for (const language of ['en', 'it']) {
+    test(`mobile ${language} touch supports takeoff, two sticks, cancel, landing, and settings`, async () => {
+        await mobileViewport(393, 852);
+        await openMobileLanguage(language);
+        await waitFor('!manualTakeoff.disabled');
+        await tap('#manualTakeoff');
+        await waitFor('getFlightState().phase === "flying"');
+        const left = await touchPoint('.flight-touch-stick:first-child .flight-touch-stick-pad', 1);
+        const right = await touchPoint('.flight-touch-stick:last-child .flight-touch-stick-pad', 2);
+        await touch('touchStart', [left, right]);
+        await touch('touchMove', [{ ...left, x: left.x + 25 }, { ...right, y: right.y - 25 }]);
+        await waitFor('getFlightState().heading > 5 && Math.hypot(getFlightState().x, getFlightState().z) > 0.05');
+        await touch('touchCancel');
+        await waitFor('inputSettings.touchControls() === null && getFlightState().speed < 0.03');
+        await tap('#manualLand');
+        await waitFor('getFlightState().phase === "grounded"');
+        await tap('#flightControlSettings summary');
+        await waitFor('touchFlightControls.hidden');
+        assert.equal(await evaluate("document.querySelector('.flight-touch-option span').textContent"),
+            language === 'it' ? 'Mostra joystick touch' : 'Show touch sticks');
+        await tap('.flight-touch-option input');
+        await tap('.flight-control-footer button:last-child');
+        assert.equal(await evaluate('touchFlightControls.hidden'), true);
+        await tap('#flightControlSettings summary');
+        await tap('.flight-touch-option input');
+        await tap('.flight-control-footer button:last-child');
+        await waitFor('!touchFlightControls.hidden');
+
+        await setMode('academy');
+        await tap('.academy-actions button:first-child');
+        const retry = language === 'it' ? 'Ripeti lezione' : 'Retry lesson';
+        await waitFor(`document.querySelector('.academy-actions button').textContent === ${JSON.stringify(retry)}`);
+        await tap('#manualTakeoff');
+        await waitFor('getFlightState().phase === "flying"');
+        await tap('#manualLand');
+        const score = language === 'it' ? 'Punteggio 100/100' : 'Score 100/100';
+        await waitFor(`document.querySelector('.academy-stats').textContent.includes(${JSON.stringify(score)})`);
+    });
+
+    test(`mobile ${language} keeps the controls, HUD and sidebars usable in portrait and landscape`, async () => {
+        await mobileViewport(320, 568);
+        await openMobileLanguage(language);
+        const overflow = [];
+        for (const [width, height] of [[320, 568], [568, 320], [667, 375], [852, 393]]) {
+            await mobileViewport(width, height);
+            for (const mode of ['flight', 'academy']) {
+                await setMode(mode);
+                const layout = await evaluate(`(() => {
+                    const box = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+                    return { headerWidth: document.querySelector('.lab-header').scrollWidth, scene: box('#webglContainer'),
+                        hud: box('.flight-hud'), sticks: box('#touchFlightControls'),
+                        deck: box('#flightDeck'), sidebar: box('#academyPanel') };
+                })()`);
+                if (layout.headerWidth > width + 1 || layout.deck.bottom > height + 1 ||
+                    layout.hud.top < layout.scene.top || layout.sticks.top < layout.scene.top ||
+                    layout.sticks.bottom > layout.scene.bottom ||
+                    layout.hud.bottom > layout.sticks.top ||
+                    (mode === 'academy' && layout.sidebar.height < 100)) {
+                    overflow.push({ width, height, mode, layout });
+                }
+            }
+        }
+        assert.deepEqual(overflow, [], 'scene, flight controls and sidebar must fit without overlapping');
+    });
+
+    test(`mobile ${language} keeps Blockly and Python usable on a small phone`, async () => {
+        await mobileViewport(320, 568);
+        await openMobileLanguage(language);
+        for (const [width, height] of [[320, 568], [667, 375]]) {
+            await mobileViewport(width, height);
+            await setMode('blockly');
+            const room = await evaluate(`blocklyDiv.clientWidth - document.querySelector('.blocklyToolboxDiv').offsetWidth`);
+            assert.ok(room >= 120, `Blockly workspace width after toolbox at ${width}×${height}: ${room}px`);
+            assert.ok(await evaluate('webglContainer.clientHeight >= 70'));
+            await touchPoint('#runBtn');
+            await touchPoint('#stopBtn');
+            await setMode('python');
+            assert.equal(await evaluate('webglContainer.clientHeight'), await evaluate('rightPanel.clientHeight'));
+            await touchPoint('#flightCamera');
+            await touchPoint('#pythonStop');
+            await evaluate("pythonSource.scrollIntoView({ block: 'start' }); pythonSource.value = 'print(\"mobile\")'");
+            await touchPoint('#pythonSource');
+            await tap('#pythonRun');
+            await waitFor("!pythonRun.disabled && pythonOutput.textContent.trim() === 'mobile'");
+        }
+    });
+}
+
+test('mobile rotation releases a held flight stick and allows a new touch in landscape', async () => {
+    await mobileViewport(393, 852);
+    await openMobileLanguage('en');
+    await tap('#manualTakeoff');
+    await waitFor('getFlightState().phase === "flying"');
+    const selector = '.flight-touch-stick:last-child .flight-touch-stick-pad';
+    const right = await touchPoint(selector);
+    await touch('touchStart', [right]);
+    await touch('touchMove', [{ ...right, y: right.y - 25 }]);
+    await waitFor('getFlightState().speed > 0.15');
+    try {
+        await mobileViewport(852, 393);
+        await waitFor('inputSettings.touchControls() === null && getFlightState().speed < 0.03', 2500);
+    } finally {
+        await touch('touchCancel');
+    }
+    const landscape = await touchPoint(selector);
+    await touch('touchStart', [landscape]);
+    await touch('touchMove', [{ ...landscape, y: landscape.y - 25 }]);
+    await waitFor('getFlightState().speed > 0.15');
+    await touch('touchEnd');
+    await tap('#manualLand');
+    await waitFor('getFlightState().phase === "grounded"');
 });

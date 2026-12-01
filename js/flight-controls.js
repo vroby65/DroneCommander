@@ -283,6 +283,12 @@ document.addEventListener('visibilitychange', () => {
     inputsSuspended = document.hidden || !document.hasFocus();
     if (inputsSuspended) suspendFlightInput();
 });
+// A viewport change can move or rotate the pads while a finger is still captured.
+function releaseTouchOnViewportChange() {
+    if (inputSettings?.touchControls()) clearFlightInput();
+}
+window.addEventListener('resize', releaseTouchOnViewportChange);
+window.screen.orientation?.addEventListener('change', releaseTouchOnViewportChange);
 window.addEventListener('gamepaddisconnected', event => {
     if (isManualMode() && event.gamepad.index === gamepadIndex) clearFlightInput();
 });
