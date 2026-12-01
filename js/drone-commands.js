@@ -1911,7 +1911,7 @@ const downloadBlob = async (blob, filePrefix, extension) => {
     setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
 };
 
-const downloadDronePhoto = async () => {
+const captureDronePhoto = (photoWidth, photoHeight) => {
     if (!renderer || !droneCamera || !droneCameraRenderTarget) {
         throw new Error('The drone camera is not initialized');
     }
@@ -1920,8 +1920,6 @@ const downloadDronePhoto = async () => {
 
     const previousTargetWidth = droneCameraRenderTarget.width;
     const previousTargetHeight = droneCameraRenderTarget.height;
-    const photoWidth = Math.max(1, renderer.domElement.width);
-    const photoHeight = Math.max(1, renderer.domElement.height);
     const pixels = new Uint8Array(photoWidth * photoHeight * 4);
 
     try {
@@ -1970,7 +1968,10 @@ const downloadDronePhoto = async () => {
         );
     }
     context.putImageData(imageData, 0, 0);
-
+    return canvas;
+};
+const downloadDronePhoto = async () => {
+    const canvas = captureDronePhoto(Math.max(1, renderer.domElement.width), Math.max(1, renderer.domElement.height));
     const blob = await canvasToPngBlob(canvas);
     await downloadBlob(blob, 'drone-photo', 'png');
 };

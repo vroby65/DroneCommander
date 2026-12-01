@@ -316,24 +316,38 @@
           <span id="labelDarkTheme">Dark theme</span>
         </label>
         <button id="helpBtn" type="button">Help</button>
-        <button id="showDockGuide" type="button" aria-controls="dockLesson" hidden data-i18n>Dock guide</button>
+        <button id="showDockGuide" type="button" aria-controls="dockLesson" hidden data-i18n>Activity guide</button>
       </div>
     </header>
     <section id="dockLesson" aria-labelledby="dockObjective" hidden>
       <img class="dock-preview" src="screenshots/island-dock.png" alt="">
       <div class="dock-copy">
+        <label id="activityPicker" hidden><span data-i18n>Activity</span> <select id="activityChoice"></select></label>
         <span id="dockStage"></span>
         <h2 id="dockObjective" tabindex="-1" aria-live="polite"></h2>
         <p id="dockInstruction"></p>
       </div>
       <div class="dock-actions">
+        <output id="searchTime" aria-label="Search time" data-i18n-label hidden aria-live="off"></output>
         <button id="dockAction" type="button"></button>
+        <button id="sceneExtra" type="button" hidden></button>
         <button id="dockStarter" type="button" hidden data-i18n>Load starter</button>
         <details id="dockHint"><summary data-i18n>Hint</summary><p></p></details>
         <span id="dockFeedback" role="status"></span>
       </div>
-      <button id="hideDockGuide" aria-label="Hide dock guide" data-i18n-label type="button">×</button>
+      <button id="hideDockGuide" aria-label="Close activity guide" data-i18n-label type="button">×</button>
     </section>
+    <dialog id="photoRound" aria-labelledby="roundHeading" aria-describedby="roundInstruction">
+      <h2 id="roundHeading"></h2>
+      <p id="roundInstruction"></p>
+      <div class="round-photos">
+        <figure id="clueFigure"><figcaption data-i18n>Clue photo</figcaption><div></div></figure>
+        <figure id="matchFigure"><figcaption data-i18n>Finder’s photo</figcaption><div></div></figure>
+      </div>
+      <label id="timeOption" hidden><input id="timeSearch" type="checkbox"> <span data-i18n>Time this search</span></label>
+      <label id="recordOption" hidden><input id="recordSearch" type="checkbox"> <span data-i18n>Record the finder’s route for coding</span></label>
+      <div class="round-actions"><button id="roundPrimary" type="button" autofocus></button><button id="roundSecondary" type="button"></button></div>
+    </dialog>
     <main id="container">
       <div id="leftPanel">
         <div id="menu">
@@ -357,6 +371,7 @@
           <button id="stopBtn" aria-label="Stop and reset Blockly program" data-i18n-label disabled><font color='red'>■</font></button>
         </div>
         <div id="webglContainer">
+          <figure id="pinnedClue" hidden><figcaption data-i18n>Clue photo</figcaption></figure>
           <div id="dockWaypoint" aria-hidden="true" hidden><i></i><span></span></div>
           <div id="droneCameraPanel"></div>
           <details id="routeRecorder">
@@ -476,6 +491,7 @@
     <script src="js/flight-art.js"></script>
     <script src="js/simulated-camera.js"></script>
     <script src="js/python-lab.js"></script>
+    <script src="js/scenario-activities.js"></script>
     <script src="js/dock-guide.js"></script>
     <script src="js/lab-ui.js"></script>
     <script src="js/flight-recording.js"></script>

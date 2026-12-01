@@ -19,6 +19,10 @@ No build step or package installation is required. Serve the repository with
   the in-flight waypoint. The existing mode selector and `js/lab-ui.js` own lab selection and
   starter loading. The browser suite runs the facilitator routes in `examples/island-dock.xml`
   and `examples/island-dock.py` against both marked deck and crate geometry.
+- `js/scenario-activities.js` uses the same guide card for Free Flight gate crossings,
+  sculpture inspection and Mystery Photo. Photos come from the onboard camera
+  and stay in memory. Handover, reset, timer, role swap and recorder integration
+  are exercised in the Chrome suite.
 - `js/flight-art.js` provides training-mode visuals, and `css/lab.css`
   styles the shared controls and mode-specific layout.
 - `js/simulated-camera.js` renders bounded camera frames for Python Lab.

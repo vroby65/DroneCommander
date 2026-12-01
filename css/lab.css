@@ -492,19 +492,64 @@ body:not([data-mode="flight"]) #routeRecorder { display: none; }
     border-radius: 4px;
 }
 .dock-copy { flex: 1; min-width: 0; }
+#activityPicker { color: #c9eae2; font-size: 12px; }
+#activityPicker select {
+    max-width: 100%; color: #fff; background: #204948;
+    border: 1px solid #5f8582; border-radius: 4px; font: inherit;
+}
+#activityPicker:not([hidden]) + #dockStage { display: none; }
+#sceneExtra, .round-actions button {
+    padding: 7px 10px; border: 1px solid #769b94; border-radius: 5px;
+    background: #204948; color: #fff; font: 600 13px "Segoe UI", sans-serif;
+}
+#searchTime { color: #ffdc85; font-variant-numeric: tabular-nums; }
+#photoRound {
+    box-sizing: border-box; width: min(760px, 94vw); max-height: 90dvh;
+    overflow: auto; padding: clamp(12px, 3vw, 26px); border-radius: 12px;
+    border: 1px solid #608c83; background: #143735; color: #f5f8f4;
+    font-family: "Segoe UI", sans-serif;
+}
+#photoRound::backdrop { background: #102b2b; }
+#pinnedClue:not([hidden]) {
+    position: absolute; top: 46px; left: 8px; z-index: 4; pointer-events: none;
+    width: min(24%, 180px, 22dvh); margin: 0; padding: 4px; border-radius: 5px;
+    color: #fff; background: #143735; font: 12px/1.3 "Segoe UI", sans-serif;
+}
+#pinnedClue canvas { display: block; width: 100%; height: auto; }
+#photoRound h2 { margin: 0 0 5px; font-size: clamp(18px, 3vw, 26px); }
+#roundInstruction { margin: 0 0 12px; }
+.round-photos { display: flex; gap: 10px; justify-content: center; }
+.round-photos figure { flex: 1 1 0; min-width: 0; margin: 0; }
+.round-photos figcaption { font-size: 13px; margin-bottom: 4px; color: #bce4d9; }
+.round-photos canvas { display: block; width: 100%; max-height: 46dvh; object-fit: contain; background: #0a2022; }
+#photoRound label:not([hidden]) { display: block; margin-top: 8px; }
+.round-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.round-actions button { min-height: 40px; }
+#roundPrimary { background: #f6cf74; color: #282818; border-color: #f6cf74; }
+@media (max-height: 420px) and (orientation: landscape) {
+    #photoRound { padding: 10px 16px; max-height: 96dvh; }
+    #photoRound h2 { font-size: 18px; }
+    #roundInstruction { margin-bottom: 6px; font-size: 14px; }
+    .round-photos canvas { max-height: 36dvh; }
+    .round-actions { margin-top: 7px; }
+}
+@media (max-width: 420px) {
+    #sceneExtra { font-size: 11px; }
+    #activityPicker { font-size: 10px; }
+}
 #dockStage { color: #a6ded4; font: 650 11px/1.3 "Segoe UI", sans-serif; letter-spacing: .055em; text-transform: uppercase; }
 #dockObjective { color: inherit; margin: 2px 0; font-size: clamp(16px, 2vw, 23px); line-height: 1.14; }
 #dockInstruction { margin: 2px 0 0; color: #e0eeea; font-size: 14px; line-height: 1.3; }
 .dock-actions { display: flex; align-items: center; gap: 14px; }
 #dockFeedback:empty { display: none; }
-#dockLesson:is([data-objective="landed"], [data-objective="coded"], [data-objective="finished"]) {
+#dockLesson.objective-complete {
     border-color: #f6cf74;
 }
-#dockLesson:is([data-objective="landed"], [data-objective="coded"], [data-objective="finished"]) h2::before {
+#dockLesson.objective-complete h2::before {
     content: '✓ '; color: #f6cf74;
 }
 @media (prefers-reduced-motion: no-preference) {
-    #dockLesson:is([data-objective="landed"], [data-objective="coded"], [data-objective="finished"]) h2 {
+    #dockLesson.objective-complete h2 {
         animation: dock-arrival .26s ease-out;
     }
     @keyframes dock-arrival { from { opacity: .55; transform: translateY(3px); } }
@@ -550,4 +595,13 @@ body:has(#dockLesson[data-objective="align"]:not([hidden])) #manualLand {
 @media (max-width: 420px) {
     #routeRecorder:not([open]) { max-width: 100px; }
     body[data-mode="flight"] .flight-hud { max-width: calc(100% - 142px); }
+    #dockLesson:not([hidden]):has(#sceneExtra:not([hidden])) {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "copy close" "actions actions"; gap: 3px 6px;
+    }
+    #dockLesson:has(#sceneExtra:not([hidden])) .dock-copy { grid-area: copy; }
+    #dockLesson:has(#sceneExtra:not([hidden])) .dock-actions {
+        grid-area: actions; flex-direction: row; align-items: center; flex-wrap: wrap;
+    }
+    #dockLesson:has(#sceneExtra:not([hidden])) #hideDockGuide { grid-area: close; }
 }

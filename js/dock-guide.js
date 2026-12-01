@@ -6,6 +6,14 @@ function mountDockGuide(flight, loadStarter) {
     const starter = el('dockStarter'), hint = el('dockHint'), waypoint = el('dockWaypoint');
     const scenario = el('scenarioSelect');
     const island = 'isola.json';
+    const activities = createScenarioActivities(flight);
+    const thumbnail = panel.querySelector('.dock-preview');
+    const previews = {
+        'campo.json': 'screenshots/guide-gate.webp',
+        'citta.json': 'screenshots/guide-kiosk.webp',
+        'metropoli.json': 'screenshots/guide-plaza.webp',
+        'isola.json': 'screenshots/island-dock.png'
+    };
     const target = new THREE.Vector3(84, 11, 124);
     const projected = new THREE.Vector3();
     waypoint.querySelector('span').textContent = t('Dock');
@@ -61,6 +69,16 @@ function mountDockGuide(flight, loadStarter) {
             waypoint.hidden = true;
             return;
         }
+        const sceneGuide = state.mode === 'flight' && activities.kind !== 'dock';
+        const preview = previews[sceneGuide ? state.scenario : island];
+        thumbnail.hidden = !preview;
+        if (preview && thumbnail.getAttribute('src') !== preview) thumbnail.src = preview;
+        if (sceneGuide) {
+            waypoint.hidden = true;
+            activities.render(state);
+            return;
+        }
+        activities.picker(state.mode === 'flight' && !active);
         const next = objective(state);
         // During an ordinary flight, accepting an invitation must not reset the aircraft.
         const needsTravel = state.scenario !== island;
@@ -77,6 +95,7 @@ function mountDockGuide(flight, loadStarter) {
         el('dockStage').textContent = t(active ? stages[state.mode] : 'Tropical Island · Coding lesson');
         panel.dataset.stage = active ? state.mode : 'invite';
         panel.dataset.objective = next;
+        panel.classList.toggle('objective-complete', ['landed', 'coded', 'finished'].includes(next));
         action.hidden = !label;
         if (label) action.textContent = t(label);
         starter.hidden = next !== 'blockly' && next !== 'python';
@@ -98,6 +117,7 @@ function mountDockGuide(flight, loadStarter) {
         render();
     }
     function hide() {
+        activities.reset();
         remember(true);
         hint.open = false;
         render();
@@ -110,6 +130,11 @@ function mountDockGuide(flight, loadStarter) {
         el('dockObjective').focus();
     });
     el('hideDockGuide').addEventListener('click', hide);
+    el('activityChoice').addEventListener('change', () => {
+        activities.select();
+        active = false;
+        resetStep();
+    });
     starter.addEventListener('click', () => {
         if (loadStarter()) {
             loaded = true;
@@ -120,6 +145,10 @@ function mountDockGuide(flight, loadStarter) {
         }
     });
     action.addEventListener('click', () => {
+        if (flight.getState().mode === 'flight' && activities.kind !== 'dock') {
+            activities.act();
+            return;
+        }
         if (screen === 'invite' || screen === 'unavailable') {
             if (scenario.value !== island || screen === 'unavailable') {
                 scenario.value = island;
@@ -139,8 +168,13 @@ function mountDockGuide(flight, loadStarter) {
             el(flight.getState().mode === 'python' ? 'pythonRun' : 'runBtn').click();
         }
     });
-    window.addEventListener('dronecommander:scenariochange', () => { active = false; resetStep(); });
+    window.addEventListener('dronecommander:scenariochange', ({ detail }) => {
+        activities.configure(detail);
+        active = false;
+        resetStep();
+    });
     window.addEventListener('dronecommander:modechange', ({ detail }) => {
+        activities.reset();
         if (detail.mode === 'academy') active = false;
         resetStep();
     });

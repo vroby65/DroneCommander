@@ -71,11 +71,15 @@ Open [DroneCommander on localhost](http://127.0.0.1:8000/). The app loads scenar
 
 ### Island dock coding lesson
 
-In **Free Flight**, choose **Start lesson** on the island dock card. The guide takes you to Tropical Island, shows a dock marker in flight, and prompts you to land over the four white corners. A successful landing offers **Open Blockly Lab**. Load the starter, write the movements between takeoff and landing, and run your prediction. Repeat the challenge in Python. Use **Hint** for help or close the guide to explore freely. **Dock guide** beside Help restores it.
+In **Free Flight**, select **Land on the island dock** in the Flight Field activity menu, then **Start lesson**. The guide takes you to Tropical Island, shows a dock marker in flight, and prompts you to land over the four white corners. A successful landing offers **Open Blockly Lab**. Load the starter, write the movements between takeoff and landing, and run your prediction. Repeat the challenge in Python. Use **Hint** for help or close the guide to explore freely. **Activity guide** beside Help restores it.
 
 For facilitators, the [worked Blockly route](examples/island-dock.xml) and [worked Python route](examples/island-dock.py) land between the white corners. Load the XML using Blockly’s **Load** button or paste the Python example into Python Lab. For the crate beside the markings, change the last Blockly walk from 84 to 98 scene units, or change Python’s `forward_cm` from 210 to 245. Ask the children what they expect before running the edit.
 
 ### Record your own route
+
+Flight Field invites you to record a pass through any orange-and-white gate. In Metropolis, record a flight to the western plaza and photograph the sculpture and pergola together. After landing, choose **Open as blocks**. Try changing one movement and predicting the next pass or camera angle.
+
+**Mystery Photo** is a two-player game in Urban Course, Metropolis and Tropical Island. The first pilot frames a detail, takes a clue photo and hands over the controls. The finder starts at the launch pad, can pin the clue while flying, and takes a comparison photo. The clue maker confirms the match. Swap roles to play again. From round two, the finder can turn on **Time this search**. To code the search route, choose **Record the finder’s route for coding** at handover, fly, then land and open the recording in a lab. The pictures stay in memory for the round.
 
 In **Free Flight**, open **Flight recorder** and choose **Record from launch pad**. Take off, fly a short route and land. Try flying straight, turning, then flying straight again. The recorder saves your last completed route on this browser. Open the recorder in the same scenario to use it again.
 

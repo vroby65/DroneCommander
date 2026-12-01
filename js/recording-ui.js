@@ -31,11 +31,12 @@
         const hideEditors = Boolean(attempt) || !canRecord || saved?.scenario !== state.scenario;
         if (blocks.hidden !== hideEditors) blocks.hidden = python.hidden = hideEditors;
     }
-    function endAttempt() {
+    function endAttempt(completed = false) {
         attempt = null;
         recorder.removeAttribute('data-recording');
         record.textContent = t('Record from launch pad');
         refresh(flight.getState());
+        window.dispatchEvent(new CustomEvent('dronecommander:routefinished', { detail: { completed } }));
     }
     function cancel() {
         if (!attempt) return;
@@ -64,9 +65,11 @@
             attempt.track = attempt.samples.finish(attempt.elapsed + .000001, state);
             attempt.airborne = false;
         } else if (state.phase === 'grounded' && attempt.track) {
+            let completed = false;
             try {
                 const { scenario, track } = attempt;
                 saved = prepare(scenario, track);
+                completed = true;
                 try {
                     localStorage.setItem(key, JSON.stringify({ scenario, track }));
                     message('Route saved. Open it in a lab to edit and fly it.');
@@ -76,7 +79,7 @@
             } catch {
                 message('This route is too complex. Try a shorter flight.');
             }
-            endAttempt();
+            endAttempt(completed);
             recorder.open = true;
         }
     });

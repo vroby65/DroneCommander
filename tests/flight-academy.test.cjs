@@ -1,6 +1,17 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { createAttempt, recordPersonalBest } = require('../js/flight-academy.js');
+const { createAttempt, recordPersonalBest, passedAnyGate } = require('../js/flight-academy.js');
+
+test('Free Flight recognizes a crossing through the opening from either side', () => {
+    const near = { x: -1.625, y: 0.32, z: -0.8 };
+    const far = { ...near, z: -1 };
+    assert.ok(passedAnyGate(near, far));
+    assert.ok(passedAnyGate(far, near));
+    assert.equal(passedAnyGate(near, near), false);
+    assert.equal(passedAnyGate({ ...near, y: 1 }, { ...far, y: 1 }), false);
+    assert.equal(passedAnyGate({ ...near, x: -1 }, { ...far, x: -1 }), false);
+    assert.equal(passedAnyGate(null, far), false);
+});
 
 function sample(attempt, { x = 0, y = 0.32, z = 0, heading = 0, speed = 0,
     phase = 'flying', elapsed = 0.1, collided = false } = {}) {

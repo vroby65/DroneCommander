@@ -138,6 +138,19 @@ async function runPython(source) {
     await evaluate('pythonSource.value = ' + JSON.stringify(source) + '; pythonRun.click()');
 }
 
+async function chooseActivity(kind) {
+    await waitFor('Array.from(activityChoice.options).some(o => o.value === ' + JSON.stringify(kind) + ')');
+    await evaluate('activityChoice.value = ' + JSON.stringify(kind) +
+        "; activityChoice.dispatchEvent(new Event('change'))");
+}
+
+async function visitScenario(file) {
+    await setMode('flight');
+    await evaluate('scenarioSelect.value = ' + JSON.stringify(file) +
+        "; scenarioSelect.dispatchEvent(new Event('change'))");
+    await waitFor('getFlightState().ready && getFlightState().scenario === ' + JSON.stringify(file));
+}
+
 test('Blockly loads media from the application without an external demo host', async () => {
     await setMode('blockly');
     const media = await evaluate('new URL(workspace.options.pathToMedia, location.href).href');
@@ -150,6 +163,7 @@ test('Blockly loads media from the application without an external demo host', a
 
 test('Tropical Island starters and worked routes land on the marked dock and crate', { timeout: 100000 }, async () => {
     await setMode('flight');
+    await chooseActivity('dock');
     await waitFor('!dockLesson.hidden && !dockAction.disabled');
     assert.equal(await evaluate('dockAction.textContent'), 'Start lesson');
     await evaluate('hideDockGuide.click()');
@@ -207,6 +221,109 @@ test('Tropical Island starters and worked routes land on the marked dock and cra
         await evaluate("scenarioSelect.value = 'campo.json'; scenarioSelect.dispatchEvent(new Event('change'))");
         await waitFor('getFlightState().ready && getFlightState().scenario === "campo.json" && dockLesson.hidden');
     }
+});
+
+test('Flight Field guide recognizes a real gate pass and opens the flight as blocks', { timeout: 60000 }, async () => {
+    await visitScenario('campo.json');
+    await waitFor('dockAction.textContent === "Record my flight" && !dockAction.disabled');
+    await evaluate('dockAction.click(); dockAction.click()');
+    await waitFor('getFlightState().phase === "flying"');
+    await evaluate('drone.moveToInternal(-65, 14, -15, undefined, false)');
+    assert.equal(await evaluate('dockLesson.dataset.objective'), 'gate');
+    await evaluate('drone.moveToInternal(-65, 14, -47, undefined, false)');
+    await waitFor('dockLesson.dataset.objective === "passed"');
+    await evaluate('dockAction.click()');
+    await waitFor('dockAction.textContent === "Open as blocks"');
+    await evaluate('dockAction.click()');
+    await waitFor('getFlightState().mode === "blockly" && !routeComparison.hidden');
+    assert.ok(await evaluate('workspace.getAllBlocks(false).some(b => b.type === "move_by")'));
+});
+
+test('Mystery Photo supports handover, comparison, role swap, timed retry and recording', { timeout: 70000 }, async () => {
+    await send('Page.bringToFront');
+    await visitScenario('citta.json');
+    await waitFor('dockAction.textContent === "Start game" && !dockAction.disabled');
+    const view = await evaluate('flightCamera');
+    await evaluate('dockAction.click(); manualTakeoff.click()');
+    await waitFor('getFlightState().phase === "flying"');
+    await evaluate('dockAction.click()');
+    assert.deepEqual(await evaluate('[photoRound.open, flightCamera, clueFigure.querySelector("canvas")?.width, dockFeedback.textContent, dockLesson.dataset.objective]'),
+        [true, 'fpv', 640, '', 'maker']);
+    await evaluate('roundSecondary.click(); dockAction.click(); roundPrimary.click()');
+    await waitFor('photoRound.open && roundHeading.textContent === "Pass the controls" && getFlightState().phase === "grounded"');
+    assert.ok(await evaluate('timeOption.hidden && getFlightState().x === 0 && getFlightState().z === 0'));
+    await evaluate('roundPrimary.click(); sceneExtra.click()');
+    assert.ok(await evaluate('!photoRound.open && !pinnedClue.hidden && pinnedClue.querySelector("canvas") && !manualTakeoff.disabled'));
+    await evaluate('manualTakeoff.click()');
+    await waitFor('getFlightState().phase === "flying"');
+    await evaluate('setDroneFlightPosition(0, -5, 0)');
+    await waitFor('getFlightState().collided && getFlightState().phase === "grounded" && !dockAction.disabled');
+    assert.ok(await evaluate('!pinnedClue.hidden && dockLesson.dataset.objective === "search"'));
+    await evaluate('dockAction.click()');
+    assert.ok(await evaluate(`clueFigure.querySelector("canvas").toDataURL() !== matchFigure.querySelector("canvas").toDataURL()`));
+    await evaluate('roundSecondary.click()');
+    assert.equal(await evaluate('dockLesson.dataset.objective'), 'search');
+    await evaluate('dockAction.click(); roundPrimary.click()');
+    assert.equal(await evaluate('roundHeading.textContent'), 'You found the viewpoint!');
+    await evaluate('roundPrimary.click(); dockAction.click(); roundPrimary.click()');
+    assert.ok(await evaluate('photoRound.open && !timeOption.hidden && !timeSearch.checked'));
+    await evaluate('timeSearch.checked = true; recordSearch.checked = true; roundPrimary.click()');
+    assert.deepEqual(await evaluate('[document.hasFocus(), document.hidden, timeSearch.checked, searchTime.hidden, dockLesson.dataset.objective, photoRound.open]'),
+        [true, false, true, false, 'search', false]);
+    await waitFor('!searchTime.hidden && searchTime.textContent === "0:01"');
+    await evaluate('window.dispatchEvent(new Event("blur"))');
+    const paused = await evaluate('searchTime.textContent');
+    await delay(1200);
+    assert.equal(await evaluate('searchTime.textContent'), paused);
+    await evaluate('window.dispatchEvent(new Event("focus")); manualReset.click()');
+    await waitFor('photoRound.open && roundHeading.textContent === "Pass the controls"');
+    await evaluate('roundPrimary.click(); manualTakeoff.click()');
+    await waitFor('getFlightState().phase === "flying" && routeRecorder.hasAttribute("data-recording")');
+    await evaluate('drone.moveToInternal(-15, 14, 0, undefined, false)');
+    await evaluate('dockAction.click(); roundPrimary.click()');
+    assert.match(await evaluate('roundInstruction.textContent'), /Search time · \d+:\d\d/);
+    await evaluate('roundSecondary.click(); dockAction.click()');
+    await waitFor('dockAction.textContent === "Open as blocks"');
+    await evaluate('dockAction.click()');
+    await waitFor('getFlightState().mode === "blockly" && !routeComparison.hidden');
+    assert.equal(await evaluate('flightCamera'), view);
+    assert.ok(await evaluate('!photoRound.open && !photoRound.querySelector("canvas")'));
+});
+
+test('Metropolis inspection supports retaking the picture and switching to Mystery Photo', async () => {
+    await visitScenario('metropoli.json');
+    await waitFor('dockObjective.textContent === "Inspect the sculpture" && !dockAction.disabled');
+    await evaluate('dockAction.click(); manualTakeoff.click()');
+    await waitFor('getFlightState().phase === "flying"');
+    await evaluate('drone.moveToInternal(-15, 14, 0, undefined, false)');
+    const originalProfile = await evaluate('graphicsSelect.value');
+    for (const profile of ['performance', 'balanced', 'quality']) {
+        await evaluate('graphicsSelect.value = ' + JSON.stringify(profile) +
+            '; graphicsSelect.dispatchEvent(new Event("change")); dockAction.click()');
+        assert.equal(await evaluate('roundHeading.textContent'), 'Inspect your picture');
+        assert.ok(await evaluate(`(() => {
+            const canvas = clueFigure.querySelector('canvas');
+            const rgba = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+            return new Set(new Uint32Array(rgba.buffer)).size > 10;
+        })()`), 'the onboard picture contains scenery at ' + profile);
+        await evaluate('roundSecondary.click()');
+    }
+    await evaluate('graphicsSelect.value = ' + JSON.stringify(originalProfile) +
+        '; graphicsSelect.dispatchEvent(new Event("change")); dockAction.click(); roundPrimary.click()');
+    assert.equal(await evaluate('dockLesson.dataset.objective'), 'inspected');
+    await evaluate('dockAction.click()');
+    await waitFor('dockAction.textContent === "Open as blocks"');
+    await evaluate('dockAction.click()');
+    await waitFor('getFlightState().mode === "blockly" && !routeComparison.hidden');
+    await setMode('flight');
+    await chooseActivity('photo');
+    await evaluate('dockAction.click(); dockAction.click()');
+    assert.ok(await evaluate('photoRound.open'));
+    await visitScenario('isola.json');
+    assert.ok(await evaluate('!photoRound.open && !photoRound.querySelector("canvas") && activityChoice.value === "dock"'));
+    await chooseActivity('photo');
+    assert.equal(await evaluate('dockAction.textContent'), 'Start game');
+    await visitScenario('campo.json');
 });
 
 test('a Free Flight recording survives reload and runs in both editors', { timeout: 60000 }, async () => {
@@ -505,9 +622,35 @@ for (const language of ['en', 'it']) {
         assert.deepEqual(overflow, [], 'scene, flight controls and sidebar must fit without overlapping');
     });
 
+    test(`mobile ${language} pilots can hand over a photo, pin it in flight and compare views`, async () => {
+        await mobileViewport(320, 568);
+        await openMobileLanguage(language);
+        await visitScenario('citta.json');
+        assert.equal(await evaluate('dockObjective.textContent'), language === 'it' ? 'Foto misteriosa' : 'Mystery Photo');
+        await tap('#dockAction');
+        await tap('#dockAction');
+        await tap('#roundPrimary');
+        await tap('#roundPrimary');
+        await tap('#sceneExtra');
+        await touchPoint('.flight-touch-stick:last-child .flight-touch-stick-pad');
+        assert.ok(await evaluate('!pinnedClue.hidden && !photoRound.open'));
+        await mobileViewport(568, 320);
+        await touchPoint('.flight-touch-stick:last-child .flight-touch-stick-pad');
+        await tap('#dockAction');
+        assert.ok(await evaluate('photoRound.open && !clueFigure.hidden && !matchFigure.hidden'));
+        await tap('#roundPrimary');
+        assert.equal(await evaluate('roundHeading.textContent'),
+            language === 'it' ? 'Hai trovato il punto di osservazione!' : 'You found the viewpoint!');
+        await tap('#roundSecondary');
+        assert.ok(await evaluate('!pinnedClue.querySelector("canvas") && !photoRound.querySelector("canvas") && !photoRound.open'));
+        await visitScenario('campo.json');
+    });
+
     test(`mobile ${language} pilots can start the dock guide, fly and reopen a hint`, async () => {
         await mobileViewport(320, 568);
         await openMobileLanguage(language);
+        await visitScenario('campo.json');
+        await chooseActivity('dock');
         await waitFor('!dockAction.disabled');
         assert.equal(await evaluate('dockAction.textContent'), language === 'it' ? 'Inizia lezione' : 'Start lesson');
         await tap('#dockAction');

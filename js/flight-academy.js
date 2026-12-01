@@ -458,7 +458,12 @@
         };
     }
 
-    const api = { createAttempt, recordPersonalBest, readBests, mount };
+    function passedAnyGate(previous, current) {
+        if (!previous || !current) return false;
+        return GATES.some(gate => crossedGate(previous, current, gate) !== null ||
+            crossedGate(current, previous, gate) !== null);
+    }
+    const api = { createAttempt, recordPersonalBest, readBests, mount, passedAnyGate };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (typeof window === 'object') window.FlightAcademy = api;
 }());

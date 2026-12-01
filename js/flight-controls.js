@@ -135,7 +135,7 @@ function setPracticeFlightMode(mode) {
 }
 
 function readManualControls() {
-    if (inputSettings?.blocked) return neutralControls;
+    if (inputSettings?.blocked || document.getElementById('photoRound').open) return neutralControls;
     const touches = inputSettings?.touchControls();
     if (touches) return touches;
     const gamepads = Array.from(navigator.getGamepads?.() ?? []);
@@ -264,7 +264,7 @@ manualLand.addEventListener('click', () => {
 });
 manualReset.addEventListener('click', resetPracticeFlight);
 document.addEventListener('keydown', event => {
-    if (!isManualMode() || inputsSuspended || inputSettings?.blocked ||
+    if (!isManualMode() || inputsSuspended || inputSettings?.blocked || document.getElementById('photoRound').open ||
         event.altKey || event.ctrlKey || event.metaKey || blocksFlightKeys(event.target)) return;
     const mappedKey = inputSettings ? inputSettings.hasKey(event.code) : defaultFlightKeys.has(event.code);
     if (!mappedKey) return;
