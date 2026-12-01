@@ -148,6 +148,72 @@ test('Blockly loads media from the application without an external demo host', a
     assert.ok(![...requests].some(request => request.includes('blockly-demo.appspot.com')));
 });
 
+test('a Free Flight recording survives reload and runs in both editors', { timeout: 60000 }, async () => {
+    await setMode('flight');
+    await waitFor('!recordRoute.disabled');
+    await evaluate('routeRecorder.open = true; recordRoute.click(); manualTakeoff.click()');
+    await waitFor('getFlightState().phase === "flying"');
+    await evaluate('document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowUp", bubbles: true }))');
+    await waitFor('getFlightState().x < -.35');
+    await evaluate('document.body.dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowUp", bubbles: true })); manualLand.click()');
+    await waitFor('!routeBlocks.hidden && routeRecorder.open');
+    const originalX = await evaluate('getFlightState().x');
+    const originalPage = await evaluate('performance.timeOrigin');
+    await send('Page.reload');
+    await waitFor('performance.timeOrigin !== ' + originalPage + ' && window.droneCommanderFlight?.getState().ready && !routeBlocks.hidden');
+    await evaluate('routeRecorder.open = true; routeBlocks.click()');
+    await waitFor('getFlightState().mode === "blockly" && !routeComparison.hidden');
+    assert.match(await evaluate('getWorkspaceXmlText()'), /type="walk"/);
+    await evaluate('document.getElementById("runBtn").click()');
+    await waitFor('!run && !drone.flying && getFlightState().x < -.2');
+    assert.ok(Math.abs(await evaluate('getFlightState().x') - originalX) < .03);
+    await setMode('flight');
+    await evaluate('routeRecorder.open = true; routePython.click()');
+    await waitFor('getFlightState().mode === "python" && !pythonRun.disabled');
+    assert.match(await evaluate('pythonSource.value'), /drone\.move_forward\(/);
+    await evaluate('pythonRun.click()');
+    await waitFor('pythonStatus.textContent === "Script complete."');
+    assert.ok(Math.abs(await evaluate('getFlightState().x') - originalX) < .03);
+    await evaluate(String.raw`pythonSource.value = pythonSource.value.replace(/move_forward\(\d+\)/, 'move_forward(20)');
+        pythonSource.dispatchEvent(new Event('input')); pythonRun.click()`);
+    await waitFor('pythonStatus.textContent === "Script complete."');
+    assert.ok(Math.abs(await evaluate('getFlightState().x') + .2) < .01);
+    await setMode('flight');
+    await evaluate('recordRoute.click(); manualReset.click()');
+    await waitFor('!routeBlocks.hidden && !routeRecorder.hasAttribute("data-recording")');
+});
+
+test('speed telemetry follows manual takeoff, landing and a queued Python move after RC', async () => {
+    await setMode('flight');
+    const speeds = await evaluate(`(async () => {
+        const observed = { 'taking-off': 0, landing: 0, move: 0 };
+        let moving = false;
+        function sample({ detail }) {
+            if (!moving && detail.mode !== 'flight') return;
+            const phase = moving ? 'move' : detail.phase;
+            if (Object.hasOwn(observed, phase)) observed[phase] = Math.max(observed[phase], detail.speed);
+        }
+        window.addEventListener('dronecommander:flightframe', sample);
+        try {
+            await changeFlightHeight(true);
+            await changeFlightHeight(false);
+            droneCommanderFlight.setMode('python');
+            const session = droneCommanderFlight.startPython();
+            await session.command('takeoff');
+            await session.command('rc', 0, 0, 0, 0, .25);
+            moving = true;
+            await session.command('move', 0, 0, .5);
+            moving = false;
+            await session.command('land');
+            session.finish();
+            return observed;
+        } finally {
+            window.removeEventListener('dronecommander:flightframe', sample);
+        }
+    })()`);
+    for (const [phase, speed] of Object.entries(speeds)) assert.ok(speed > .05, phase + ' measured ' + speed);
+});
+
 test('losing window focus during Python radio control cancels the run and resets the drone', async () => {
     const script = [
         'from djitellopy import Tello', 'drone = Tello()', 'drone.connect()', 'drone.takeoff()',
@@ -285,11 +351,12 @@ async function mobileViewport(width, height) {
 }
 
 async function openMobileLanguage(language) {
+    const originalPage = await evaluate('performance.timeOrigin');
     await evaluate(`localStorage.setItem('selectedLanguage', ${JSON.stringify(language)});
         localStorage.setItem('droneCommanderMode', 'flight');
         localStorage.setItem('graphicsProfile', 'performance');
         localStorage.removeItem('droneCommanderControls'); location.reload()`);
-    await waitFor(`document.documentElement.lang === '${language}' && getFlightState().ready && !touchFlightControls.hidden`);
+    await waitFor(`performance.timeOrigin !== ${originalPage} && document.documentElement.lang === '${language}' && getFlightState().ready && !touchFlightControls.hidden`);
 }
 
 async function touchPoint(selector, id = 1) {

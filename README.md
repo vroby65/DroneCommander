@@ -67,6 +67,14 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open [DroneCommander on localhost](http://127.0.0.1:8000/). The app loads scenarios, textures, models, sounds, and help from the server.
 
+## Turn a Free Flight into a program
+
+In **Free Flight**, open **Flight recorder** and choose **Record from launch pad**. Take off, fly a short route and land. Try flying straight, turning, then flying straight again. The recorder saves your last completed route on this browser. Open the recorder in the same scenario to use it again.
+
+Choose **Open as blocks** or **Open as Python**, then run the program in that lab. The purple **Recorded path** shows where you originally flew. Change one distance or angle, predict where the drone will land, and run it again. Blockly supports XML file saving, and Python Lab remembers edits in the browser.
+
+The program recreates the route as movements and turns. Timing, pauses and banking are omitted, and simultaneous motions may take a different path. Python movement commands use whole centimetres and skip components under 20 cm. Short flights with distinct legs give the clearest programs. A reset, collision, or scenario change cancels an unfinished recording.
+
 ## Blockly Lab
 
 1. Drag a **Start** block into the Blockly workspace.

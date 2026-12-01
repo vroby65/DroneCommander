@@ -342,6 +342,16 @@
         </div>
         <div id="webglContainer">
           <div id="droneCameraPanel"></div>
+          <details id="routeRecorder">
+            <summary data-i18n>Flight recorder</summary>
+            <div class="route-options">
+              <p id="routeStatus" role="status" data-i18n>Start at the launch pad, fly a route, then land to save it.</p>
+              <button type="button" id="recordRoute" disabled data-i18n>Record from launch pad</button>
+              <button type="button" id="routeBlocks" hidden data-i18n>Open as blocks</button>
+              <button type="button" id="routePython" hidden data-i18n>Open as Python</button>
+            </div>
+          </details>
+          <label id="routeComparison" hidden><input type="checkbox" checked> <span data-i18n>Recorded path</span></label>
           <div class="flight-hud"><span class="flight-hud-label" data-i18n>Simulated telemetry</span><span id="manualTelemetry" data-i18n>Loading Flight Field…</span></div>
           <div id="touchFlightControls" hidden></div>
         </div>
@@ -450,6 +460,8 @@
     <script src="js/simulated-camera.js"></script>
     <script src="js/python-lab.js"></script>
     <script src="js/lab-ui.js"></script>
+    <script src="js/flight-recording.js"></script>
+    <script src="js/recording-ui.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>

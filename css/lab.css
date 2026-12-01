@@ -451,3 +451,26 @@ kbd {
         font-size: 11px;
     }
 }
+#routeRecorder, #routeComparison {
+    position: absolute;
+    z-index: 8;
+    inset-inline-start: 8px;
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 13px;
+}
+#routeRecorder { inset-block-start: 8px; max-width: min(270px, 75%); }
+#routeRecorder summary { cursor: pointer; }
+#routeRecorder[data-recording] summary { color: var(--ink); font-weight: bold; }
+#routeRecorder[data-recording] summary::before { content: '● '; color: #cb3830; }
+.route-options { padding-block: 4px; }
+.route-options p { margin: 3px 0 6px; }
+#routeComparison { inset-block-end: 8px; }
+body:not([data-mode="flight"]) #routeRecorder { display: none; }
+@media (max-width: 420px) {
+    #routeRecorder:not([open]) { max-width: 100px; }
+    body[data-mode="flight"] .flight-hud { max-width: calc(100% - 142px); }
+}

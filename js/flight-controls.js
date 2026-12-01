@@ -46,6 +46,7 @@ function getFlightState(elapsed = 0) {
     const z = position?.z ?? 0;
     const ready = readyToFly();
     const flying = Boolean(drone?.flying);
+    const usingPilotMotion = canPilot() && (isManualMode() || pythonControls);
     let phase = flying ? 'flying' : 'grounded';
     if (!ready) phase = scenarioLoadFailed ? 'unavailable' : 'loading';
     else if (collisionEmergencyActive) phase = 'collision';
@@ -56,7 +57,7 @@ function getFlightState(elapsed = 0) {
         z: z / sceneUnitsPerMetre,
         altitude: position ? Math.max(0, y - getGroundHeightAt(x, z)) / sceneUnitsPerMetre : 0,
         heading: normalizeDegrees(-(drone?.direction || 0)),
-        speed: isManualMode() || pythonControls ? Math.hypot(motion.x, motion.y, motion.z) : lastScriptedSpeed,
+        speed: usingPilotMotion ? Math.hypot(motion.x, motion.y, motion.z) : lastScriptedSpeed,
         ready,
         flying,
         collided,
@@ -224,6 +225,7 @@ async function changeFlightHeight(takingOff) {
     transition = takingOff ? 'taking-off' : 'landing';
     clearFlightInput();
     if (takingOff) collided = false;
+    dispatchFlightEvent('flightphase');
     updateFlightControls(getFlightState());
     try {
         if (takingOff) {
@@ -239,6 +241,7 @@ async function changeFlightHeight(takingOff) {
             transition = null;
             clearFlightInput();
             updateFlightControls(getFlightState());
+            dispatchFlightEvent('flightphase');
         }
     }
 }

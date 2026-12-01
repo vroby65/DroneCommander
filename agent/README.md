@@ -13,6 +13,8 @@ No build step or package installation is required. Serve the repository with
   Worker and dispatches validated simulator commands through `js/lab-ui.js`.
 - `js/academy-ghost.js` records bounded best-flight tracks and renders the
   independent comparison aircraft during retries.
+- `js/recording-ui.js` samples Free Flight using the Academy track format.
+  `js/flight-recording.js` simplifies the airborne path and generates editable Blockly XML and Python.
 - `js/flight-art.js` provides training-mode visuals, and `css/lab.css`
   styles the shared controls and mode-specific layout.
 - `js/simulated-camera.js` renders bounded camera frames for Python Lab.
