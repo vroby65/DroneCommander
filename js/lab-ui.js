@@ -9,9 +9,19 @@
     const stopButton = document.getElementById('pythonStop');
     const status = document.getElementById('pythonStatus');
     const output = document.getElementById('pythonOutput');
+    const exampleSelect = document.getElementById('pythonExample');
+    const exampleButton = document.getElementById('pythonLoadExample');
+    const framePreview = document.getElementById('pythonCameraFrame');
+    const frameCanvas = document.getElementById('pythonCameraPixels');
+    const frameCaption = document.getElementById('pythonCameraCaption');
     const scenario = document.getElementById('scenarioSelect');
     const field = 'campo.json';
     const scriptKey = 'droneCommanderPythonScript';
+    const visionExamples = {
+        marker: 'examples/python-detect-marker.py',
+        line: 'examples/python-follow-line.py',
+        landing: 'examples/python-land-on-marker.py'
+    };
     let activeRun;
     let exampleRequest = 0;
 
@@ -43,11 +53,36 @@
             // The editor can still run in contexts where storage is unavailable.
         }
     });
+    exampleButton.addEventListener('click', async () => {
+        if (activeRun) return;
+        const original = source.value;
+        const choice = exampleSelect.value;
+        try {
+            const path = visionExamples[choice];
+            let code = example;
+            if (path) {
+                const response = await fetch(path);
+                if (!response.ok) throw new Error('The example could not be loaded.');
+                code = await response.text();
+            }
+            if (activeRun || flight.getState().mode !== 'python' ||
+                source.value !== original || exampleSelect.value !== choice) return;
+            source.value = code;
+            source.dispatchEvent(new Event('input'));
+            status.textContent = choice === 'square'
+                ? 'Example loaded.'
+                : 'Example loaded. Select Flight Field for the vision course.';
+        } catch (error) {
+            status.textContent = error.message;
+        }
+    });
 
     function refreshPython(state) {
         const existingRun = Boolean(activeRun);
         runButton.disabled = existingRun || !state?.ready || state.phase === 'collision';
         stopButton.disabled = !existingRun && !state?.flying;
+        exampleButton.disabled = existingRun;
+        exampleSelect.disabled = existingRun;
         source.readOnly = existingRun;
     }
 
@@ -93,6 +128,16 @@
             }
             case 'get_battery':
                 return 100;
+            case 'get_frame': {
+                session.getState();
+                const [lens] = args;
+                const frame = SimulatedCamera.capture(lens);
+                const pixels = new Uint8ClampedArray(frame.pixels.buffer);
+                frameCanvas.getContext('2d').putImageData(new ImageData(pixels, frame.width, frame.height), 0, 0);
+                frameCaption.textContent = lens === 'down' ? 'Downward camera' : 'Forward camera';
+                framePreview.hidden = false;
+                return frame;
+            }
             case 'print':
                 output.append(args.join(' ') + '\n');
                 output.hidden = false;
@@ -117,6 +162,7 @@
         status.textContent = 'Running…';
         output.textContent = '';
         output.hidden = true;
+        framePreview.hidden = true;
         refreshPython(flight.getState());
         try {
             await window.DronePython.run(source.value, command => dispatch(session, command), {

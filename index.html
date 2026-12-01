@@ -409,6 +409,16 @@
       <section id="pythonPanel" class="lab-sidebar" aria-labelledby="pythonHeading" hidden>
         <h2 id="pythonHeading">Python Lab</h2>
         <p>Run a Python flight script in the simulator. Move in centimetres and turn in degrees.</p>
+        <div class="python-examples">
+          <label for="pythonExample">Example</label>
+          <select id="pythonExample">
+            <option value="square">Fly a square</option>
+            <option value="marker">Detect a marker</option>
+            <option value="line">Follow a line</option>
+            <option value="landing">Land on a marker</option>
+          </select>
+          <button id="pythonLoadExample" type="button">Load</button>
+        </div>
         <label for="pythonSource">Flight script</label>
         <textarea id="pythonSource" rows="12" maxlength="12000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
         <div class="python-actions">
@@ -417,11 +427,16 @@
         </div>
         <p id="pythonStatus" role="status"></p>
         <pre id="pythonOutput" aria-label="Script output" tabindex="0" hidden></pre>
+        <figure id="pythonCameraFrame" hidden>
+          <canvas id="pythonCameraPixels" width="160" height="120" aria-label="Last simulated camera frame"></canvas>
+          <figcaption id="pythonCameraCaption"></figcaption>
+        </figure>
         <details>
           <summary>Supported commands</summary>
           <p>Use <code>Tello()</code>, <code>connect()</code>, <code>takeoff()</code>, <code>land()</code> and <code>end()</code>. Move with <code>move_forward(cm)</code> or the corresponding back, left, right, up and down commands. Turn with <code>rotate_clockwise(degrees)</code> or <code>rotate_counter_clockwise(degrees)</code>.</p>
           <p>Use <code>print()</code> to inspect <code>get_height()</code>, <code>get_yaw()</code> and <code>get_battery()</code>. These readings are simulated.</p>
           <p>Use <code>send_rc_control(right, forward, up, yaw)</code> with values from −100 to 100. Each call applies the input for 0.25 seconds.</p>
+          <p>Use <code>get_frame("forward")</code> or <code>get_frame("down")</code> to read 160 × 120 simulated pixels. The vision examples use the yellow line and magenta landing marker in Flight Field.</p>
         </details>
       </section>
     </main>
@@ -433,6 +448,7 @@
     <script src="js/flight-controls.js"></script>
     <script src="js/flight-academy.js"></script>
     <script src="js/flight-art.js"></script>
+    <script src="js/simulated-camera.js"></script>
     <script src="js/python-lab.js"></script>
     <script src="js/lab-ui.js"></script>
     <script src="js/app.js"></script>

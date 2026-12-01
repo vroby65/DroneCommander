@@ -40,9 +40,13 @@ Chrome completed the first lesson with 0 cm landing error, zero collisions, and 
 
 ## V0.5 · Python Lab
 
-The bounded Python worker runs a small flight-oriented grammar and a simulated Tello command set. Tests exercise route execution, telemetry, work limits, rejected imports and browser operations, command sequencing, and cancellation over worker transport. The [Python Lab guide](python-lab.md) records the supported grammar and the Pyodide evaluation. Camera-frame programming and computer vision remain follow-on work in the handover.
+The bounded Python worker runs a small flight-oriented grammar and a simulated Tello command set. Tests exercise route execution, telemetry, work limits, rejected imports and browser operations, command sequencing, and cancellation over worker transport. The [Python Lab guide](python-lab.md) records the supported grammar and the Pyodide evaluation.
 
 Chrome ran the example square and returned to the launch pad. The script printed 36 cm simulated height. **Stop and reset** returned the aircraft to launch during a second run. An unsupported import produced a line error. [Python Lab](../screenshots/python-lab.png)
+
+## Follow-on · Python camera and vision
+
+Node tests cover frame orientation, pixel coordinates, synthetic color detection, typed frame transfer, and bounded image operations. Chrome ran all three vision examples, sampled RGBA from the forward view, and reran the square. The vision landing finished 2.1 cm from the marker center in the local test.
 
 ## Attribution and asset provenance
 

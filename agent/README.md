@@ -11,6 +11,9 @@ No build step or package installation is required. Serve the repository with
   Worker and dispatches validated simulator commands through `js/lab-ui.js`.
 - `js/flight-art.js` provides training-mode visuals, and `css/lab.css`
   styles the shared controls and mode-specific layout.
+- `js/simulated-camera.js` renders bounded camera frames for Python Lab.
+  Verify the three vision examples in Flight Field after changing the camera,
+  worker, or vision-course geometry.
 - `js/app.js` initializes localization, Blockly, Three.js, and the scenario list.
 - `js/drone-commands.js` owns rendering, flight, collision handling and media.
 - `js/ui.js` owns UI events, localization and scenario selection.

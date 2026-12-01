@@ -26,7 +26,7 @@ Training telemetry is simulated. The training modes use metres, seconds, and clo
 
 - **Free Flight** with keyboard and standard gamepad control, acceleration, braking toward hover, and chase, observer, and onboard views.
 - **Flight Academy** with six lessons, collision and accuracy feedback, quick retries, and local personal bests.
-- **Python Lab** with an isolated worker, bounded flight scripts, simulated telemetry, and a cancellable DJITelloPy-style command subset.
+- **Python Lab** with an isolated worker, bounded flight scripts, simulated telemetry, and synthetic camera frames. The vision examples detect a marker, follow a line, and guide a landing.
 - **Visual programming** with Blockly blocks for logic, loops, math, variables, functions, flow, sensors, and drone commands.
 - **3D simulation** powered by Three.js, with terrain-aware takeoff and landing behavior.
 - **Collision emergency handling** that stops the Blockly program and rapidly lands the drone at its last safe position.
@@ -131,6 +131,7 @@ For **curve abs**, both the intermediate point and destination use absolute prog
 - `js/manual-flight.js` and `js/flight-controls.js` - Time-based training motion, input adapters, mode ownership, and simulator commands.
 - `js/flight-academy.js`, `js/python-lab.js`, and `js/lab-ui.js` - Lessons, bounded Python execution, and lab controls.
 - `js/flight-art.js` and `css/lab.css` - Training aircraft, waypoint visuals, and mode layout.
+- `js/simulated-camera.js` - On-demand camera frames and the Python vision course.
 - `doc/` - Help pages in supported languages.
 - `backgrounds/` - Scenario definitions.
 - `models/` - Drone and scene models.
