@@ -1,0 +1,607 @@
+:root {
+    --ink: #182b29;
+    --muted: #536666;
+    --line: #d9e2de;
+    --paper: #fff;
+    --surface: #f2f5f3;
+    --accent: #12664d;
+    --accent-ink: #fff;
+    --viewer: #243c38;
+}
+
+html.dark-theme {
+    --ink: #e5efeb;
+    --muted: #aabbb6;
+    --line: #3e514b;
+    --paper: #202d2a;
+    --surface: #192422;
+    --accent: #8ed5b4;
+    --accent-ink: #122a21;
+}
+
+html body {
+    display: flex;
+    flex-direction: column;
+    color: var(--ink);
+    background: var(--surface);
+    font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.lab-header, .header-settings, .header-field, #scenarioControls,
+.flight-actions, .view-field, .python-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.lab-header {
+    z-index: 1;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    padding: 12px 18px;
+    background: var(--paper);
+    border-block-end: 1px solid var(--line);
+}
+
+.lab-header h1 {
+    margin: 0 5px 0 0;
+    font-size: 21px;
+    letter-spacing: -0.055em;
+    font-weight: 750;
+}
+
+.header-settings {
+    margin-inline-start: auto;
+    flex-wrap: wrap;
+}
+
+#scenarioControls {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 14px;
+}
+
+#darkThemeControl {
+    margin: 0;
+}
+
+.header-field, .view-field {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.lab-header :is(select, button), #menu button,
+#rightPanel :is(button, select), .lab-sidebar :is(button, select) {
+    box-sizing: border-box;
+    min-height: 34px;
+    padding: 5px 9px;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: 600 13px "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+}
+
+button:not(:disabled), select, summary {
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .6;
+}
+
+:is(button, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+body #container {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+}
+
+body:not([data-mode="blockly"]) #leftPanel,
+body:not([data-mode="blockly"]) #divider,
+body:not([data-mode="blockly"]) #viewerToolbar,
+body:not([data-mode="blockly"]) #statusPanel,
+body[data-mode="blockly"] #flightDeck,
+body[data-mode="blockly"] .flight-hud,
+body[data-mode="python"] .flight-actions,
+body[data-mode="python"] .key-guide,
+body:not([data-mode="academy"]) #academyPanel,
+body:not([data-mode="python"]) #pythonPanel {
+    display: none;
+}
+
+body:not([data-mode="blockly"]) #droneCameraPanel {
+    display: none !important;
+}
+
+body:not([data-mode="blockly"]) #rightPanel {
+    min-width: 0;
+    background: var(--viewer);
+}
+
+body:not([data-mode="blockly"]) #webglContainer {
+    flex: 1 1 0;
+    aspect-ratio: auto;
+    background: var(--viewer);
+}
+
+#viewerToolbar {
+    gap: 5px;
+    background: var(--paper);
+}
+
+.flight-hud {
+    position: absolute;
+    z-index: 6;
+    inset-block-start: 16px;
+    inset-inline-end: 16px;
+    max-width: calc(100% - 32px);
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid #ffffff35;
+    border-radius: 7px;
+    color: #fff;
+    background: #162724e8;
+    display: grid;
+    gap: 4px;
+    pointer-events: none;
+}
+
+.flight-hud-label {
+    color: #c1d4ce;
+    font-size: 11px;
+}
+
+#manualTelemetry {
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+#flightDeck {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 12px 18px;
+    padding: 12px 16px;
+    border-block-start: 1px solid var(--line);
+    background: var(--paper);
+}
+
+#rightPanel .primary-action, .lab-sidebar .primary-action {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: transparent;
+    padding-inline: 14px;
+}
+
+.key-guide {
+    margin-inline-start: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 13px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.key-guide span {
+    white-space: nowrap;
+}
+
+kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 17px;
+    height: 18px;
+    margin-inline-end: 3px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--ink);
+    background: var(--surface);
+    font: 600 11px ui-monospace, monospace;
+}
+
+.lab-sidebar {
+    flex: 0 0 min(330px, 37%);
+    box-sizing: border-box;
+    min-height: 0;
+    padding: 20px;
+    overflow: auto;
+    background: var(--paper);
+    border-inline-start: 1px solid var(--line);
+}
+
+.lab-sidebar h2 {
+    margin: 0 0 8px;
+    font-size: 21px;
+}
+
+.lab-sidebar :is(p, label, summary, pre) {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.lab-sidebar :is(p, pre) {
+    margin-block: 0 12px;
+}
+
+.lab-sidebar label {
+    display: block;
+    font-weight: 650;
+}
+
+.academy-actions, .python-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-block: 10px;
+}
+
+.lab-sidebar .academy-lessons, #pythonSource {
+    width: 100%;
+    margin-block: 4px 10px;
+}
+
+.academy-target, .academy-stats, #pythonOutput {
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+}
+
+.academy-ghost-toggle {
+    margin-block: 12px 4px;
+}
+
+.lab-sidebar .academy-ghost-toggle label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.academy-ghost-status {
+    color: var(--muted);
+}
+
+#pythonSource {
+    box-sizing: border-box;
+    resize: vertical;
+    min-height: 172px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font: 12px/1.6 ui-monospace, monospace;
+}
+
+#pythonOutput {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.python-examples {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block: 0 12px;
+}
+
+#pythonCameraFrame {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+#pythonCameraPixels {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-bottom: 4px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+@media (max-width: 720px), (max-height: 480px) and (pointer: coarse) {
+    html body {
+        height: 100dvh;
+    }
+
+    .lab-header {
+        padding: 8px 10px;
+        gap: 6px 10px;
+    }
+
+    .lab-header h1 {
+        margin: 0;
+        font-size: 18px;
+    }
+
+    .header-field, #scenarioControls {
+        min-width: 0;
+        gap: 5px;
+    }
+
+    .header-field select {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .header-settings {
+        margin-inline-start: 0;
+    }
+
+    #flightDeck {
+        padding: 6px 10px;
+        gap: 6px 10px;
+    }
+
+    #rightPanel #flightDeck :is(button, select) {
+        min-height: 44px;
+        margin: 0;
+    }
+
+    #flightDeck .flight-actions {
+        gap: 6px;
+    }
+
+    .flight-hud {
+        inset: 8px 8px auto auto;
+        max-width: calc(100% - 16px);
+        padding: 5px 8px;
+        gap: 2px;
+    }
+}
+
+@media (max-width: 420px) {
+    .lab-header {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .lab-header h1 {
+        font-size: 16px;
+    }
+
+    .lab-header > .header-field > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    #scenarioControls, .header-settings {
+        grid-column: 1 / -1;
+    }
+
+    #scenarioControls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #scenarioControls .header-field {
+        display: grid;
+        gap: 2px;
+    }
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+    body[data-mode="academy"] #container {
+        flex-direction: column;
+    }
+
+    #academyPanel {
+        flex: 0 0 30%;
+        padding: 12px;
+        border-inline-start: 0;
+        border-block-start: 1px solid var(--line);
+    }
+}
+
+@media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) {
+    .lab-header {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    #scenarioControls {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .header-settings {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    #academyPanel {
+        flex-basis: clamp(185px, 34vw, 270px);
+        padding: 10px;
+    }
+}
+
+@media (pointer: coarse) {
+    #flightDeck .key-guide {
+        display: none;
+    }
+}
+
+@media (max-height: 350px) and (orientation: landscape) and (pointer: coarse) {
+    .flight-hud {
+        inset-block-start: 4px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 6px;
+        padding: 3px 6px;
+    }
+
+    #manualTelemetry {
+        font-size: 11px;
+    }
+}
+#routeRecorder, #routeComparison {
+    position: absolute;
+    z-index: 8;
+    inset-inline-start: 8px;
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 13px;
+}
+#routeRecorder { inset-block-start: 8px; max-width: min(270px, 75%); }
+#routeRecorder summary { cursor: pointer; }
+#routeRecorder[data-recording] summary { color: var(--ink); font-weight: bold; }
+#routeRecorder[data-recording] summary::before { content: '● '; color: #cb3830; }
+.route-options { padding-block: 4px; }
+.route-options p { margin: 3px 0 6px; }
+#routeComparison { inset-block-end: 8px; }
+body:not([data-mode="flight"]) #routeRecorder { display: none; }
+#dockLesson {
+    position: relative;
+    z-index: 9;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: clamp(10px, 2vw, 28px);
+    padding: 8px clamp(10px, 2vw, 24px);
+    background: linear-gradient(105deg, #183f3e, #112d32 70%);
+    border-bottom: 2px solid #62b4aa;
+    color: #f6faf6;
+    font-family: "Segoe UI", system-ui, sans-serif;
+}
+#dockLesson[hidden], #dockLesson [hidden], #dockWaypoint[hidden] { display: none; }
+.dock-preview {
+    width: clamp(92px, 13vw, 174px);
+    height: 68px;
+    object-fit: cover;
+    object-position: 54% 58%;
+    border-radius: 4px;
+}
+.dock-copy { flex: 1; min-width: 0; }
+#activityPicker { color: #c9eae2; font-size: 12px; }
+#activityPicker select {
+    max-width: 100%; color: #fff; background: #204948;
+    border: 1px solid #5f8582; border-radius: 4px; font: inherit;
+}
+#activityPicker:not([hidden]) + #dockStage { display: none; }
+#sceneExtra, .round-actions button {
+    padding: 7px 10px; border: 1px solid #769b94; border-radius: 5px;
+    background: #204948; color: #fff; font: 600 13px "Segoe UI", sans-serif;
+}
+#searchTime { color: #ffdc85; font-variant-numeric: tabular-nums; }
+#photoRound {
+    box-sizing: border-box; width: min(760px, 94vw); max-height: 90dvh;
+    overflow: auto; padding: clamp(12px, 3vw, 26px); border-radius: 12px;
+    border: 1px solid #608c83; background: #143735; color: #f5f8f4;
+    font-family: "Segoe UI", sans-serif;
+}
+#photoRound::backdrop { background: #102b2b; }
+#pinnedClue:not([hidden]) {
+    position: absolute; top: 46px; left: 8px; z-index: 4; pointer-events: none;
+    width: min(24%, 180px, 22dvh); margin: 0; padding: 4px; border-radius: 5px;
+    color: #fff; background: #143735; font: 12px/1.3 "Segoe UI", sans-serif;
+}
+#pinnedClue canvas { display: block; width: 100%; height: auto; }
+#photoRound h2 { margin: 0 0 5px; font-size: clamp(18px, 3vw, 26px); }
+#roundInstruction { margin: 0 0 12px; }
+.round-photos { display: flex; gap: 10px; justify-content: center; }
+.round-photos figure { flex: 1 1 0; min-width: 0; margin: 0; }
+.round-photos figcaption { font-size: 13px; margin-bottom: 4px; color: #bce4d9; }
+.round-photos canvas { display: block; width: 100%; max-height: 46dvh; object-fit: contain; background: #0a2022; }
+#photoRound label:not([hidden]) { display: block; margin-top: 8px; }
+.round-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.round-actions button { min-height: 40px; }
+#roundPrimary { background: #f6cf74; color: #282818; border-color: #f6cf74; }
+@media (max-height: 420px) and (orientation: landscape) {
+    #photoRound { padding: 10px 16px; max-height: 96dvh; }
+    #photoRound h2 { font-size: 18px; }
+    #roundInstruction { margin-bottom: 6px; font-size: 14px; }
+    .round-photos canvas { max-height: 36dvh; }
+    .round-actions { margin-top: 7px; }
+}
+@media (max-width: 420px) {
+    #sceneExtra { font-size: 11px; }
+    #activityPicker { font-size: 10px; }
+}
+#dockStage { color: #a6ded4; font: 650 11px/1.3 "Segoe UI", sans-serif; letter-spacing: .055em; text-transform: uppercase; }
+#dockObjective { color: inherit; margin: 2px 0; font-size: clamp(16px, 2vw, 23px); line-height: 1.14; }
+#dockInstruction { margin: 2px 0 0; color: #e0eeea; font-size: 14px; line-height: 1.3; }
+.dock-actions { display: flex; align-items: center; gap: 14px; }
+#dockFeedback:empty { display: none; }
+#dockLesson.objective-complete {
+    border-color: #f6cf74;
+}
+#dockLesson.objective-complete h2::before {
+    content: '✓ '; color: #f6cf74;
+}
+@media (prefers-reduced-motion: no-preference) {
+    #dockLesson.objective-complete h2 {
+        animation: dock-arrival .26s ease-out;
+    }
+    @keyframes dock-arrival { from { opacity: .55; transform: translateY(3px); } }
+}
+body:has(#dockLesson[data-objective="launch"]:not([hidden])) #manualTakeoff,
+body:has(#dockLesson[data-objective="align"]:not([hidden])) #manualLand {
+    box-shadow: 0 0 0 2px #b38a38;
+}
+#dockAction, #dockStarter {
+    background: #f6cf74; border: 0; border-radius: 5px; padding: 9px 15px;
+    font: 700 14px/1.2 "Segoe UI", sans-serif; color: #252714;
+}
+#hideDockGuide { align-self: flex-start; border: none; background: transparent; color: #c4dcd8; font-size: 22px; min-width: 32px; }
+#dockHint { font-size: 13px; }
+#dockHint p, #dockFeedback:not(:empty) {
+    position: absolute; inset-inline-end: 12px; top: 100%; width: min(310px, 82vw);
+    box-sizing: border-box; margin: 0; padding: 12px 16px; border: 1px solid #49817c;
+    border-radius: 0 0 7px 7px; background: #193a3c; color: #f6faf6; line-height: 1.4;
+}
+#dockWaypoint {
+    position: absolute; z-index: 4; transform: translate(-50%, -100%); pointer-events: none;
+    display: grid; justify-items: center; gap: 4px; color: #fff5d5; font: 700 12px/1.2 "Segoe UI", sans-serif;
+}
+#dockWaypoint i { width: 12px; height: 12px; border: 3px solid #ffda73; transform: rotate(45deg); box-shadow: 0 0 0 2px #312a21; }
+#dockWaypoint span { padding: 2px 6px; background: #153035ed; border-radius: 4px; }
+@media (max-width: 720px), (max-height: 480px) {
+    #dockLesson { gap: 8px; padding: 5px 8px; }
+    .dock-preview { display: none; }
+    #dockStage { font-size: 10px; }
+    #dockObjective { font-size: 15px; }
+    #dockInstruction { font-size: 12px; }
+    #dockAction, #dockStarter { padding: 7px 9px; font-size: 12px; }
+    .dock-actions { flex-direction: column; gap: 3px; align-items: flex-end; }
+    #hideDockGuide { min-width: 24px; padding: 0; }
+}
+@media (max-width: 420px) and (max-height: 620px), (max-height: 420px) and (orientation: landscape) {
+    #dockStage, #dockLesson[data-stage="invite"] #dockInstruction { display: none; }
+    #dockLesson { padding-block: 3px; gap: 6px; }
+    .dock-actions { flex-direction: row; align-items: center; gap: 6px; }
+    body:has(#dockLesson:not([hidden])) .flight-hud-label { display: none; }
+    #dockLesson[data-stage="flight"] #dockInstruction { font-size: 11px; }
+}
+@media (max-width: 420px) {
+    #routeRecorder:not([open]) { max-width: 100px; }
+    body[data-mode="flight"] .flight-hud { max-width: calc(100% - 142px); }
+    #dockLesson:not([hidden]):has(#sceneExtra:not([hidden])) {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "copy close" "actions actions"; gap: 3px 6px;
+    }
+    #dockLesson:has(#sceneExtra:not([hidden])) .dock-copy { grid-area: copy; }
+    #dockLesson:has(#sceneExtra:not([hidden])) .dock-actions {
+        grid-area: actions; flex-direction: row; align-items: center; flex-wrap: wrap;
+    }
+    #dockLesson:has(#sceneExtra:not([hidden])) #hideDockGuide { grid-area: close; }
+}

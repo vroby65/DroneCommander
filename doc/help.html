@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Drone Commander - Help</title>
+  <title>DroneCommander - Help</title>
   <style>
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -100,8 +100,15 @@
 </head>
 <body>
 
-<h1>Drone Commander</h1>
-<p><strong>Drone Commander</strong> is an interactive web application that lets you simulate drone flight control using visual programming. You build a flight program by dragging and dropping Blockly blocks, then watch the drone execute those commands in a real-time 3D environment powered by Three.js.</p>
+<h1>DroneCommander</h1>
+<h2>Land on the island dock</h2>
+<p>In Free Flight, choose <strong>Land on the island dock</strong> in the Flight Field activity menu, then <strong>Start lesson</strong>. Take off and follow the dock marker. Land between the four white corners, then choose <strong>Open Blockly Lab</strong> to program the same flight. A successful Blockly landing opens the way to Python. You can also choose either lab from the Mode menu.</p>
+<p>Choose <strong>Hint</strong> for a clue. Close the guide to explore freely, then use <strong>Activity guide</strong> beside Help to bring it back.</p>
+<h2>Try a gate, an inspection or a photo hunt</h2>
+<p>In Flight Field, choose <strong>Record my flight</strong>, take off and pass below a gate bar. In Metropolis, find an angle that shows the blue-and-orange sculpture and the wooden pergola in one photo. Land and open the route as blocks. Change a movement and predict what the drone will do.</p>
+<p>For two pilots, open <strong>Mystery Photo</strong> in Urban Course, Metropolis or Tropical Island. Frame a recognizable detail, take a clue photo, then hand over the controls. The finder starts at the pad and can choose <strong>View clue</strong> while flying. Compare the two pictures and let the clue maker confirm the spot. Swap roles for a new round. You can time the search from round two or record the finder’s flight for coding by selecting the options at handover.</p>
+<p>Choose <strong>Free Flight</strong> to fly by hand. Select <strong>Take off</strong>, then use W/S to climb or descend, A/D to yaw, and the arrow keys to move relative to the aircraft. Switch to <strong>Flight Academy</strong> for guided practice or <strong>Python Lab</strong> for a small simulated Tello programming interface.</p>
+<p>The rest of this guide covers <strong>Blockly Lab</strong>. Build a program by connecting blocks, then run it in the 3D scene. Saved XML continues to use legacy scene units. The companion Tello driver interprets each legacy unit as a centimetre. Confirm movement distances in the driver before flying the same program with hardware.</p>
 
 <p>No coding experience is required — just snap blocks together and press Run!</p>
 
@@ -237,7 +244,7 @@
   </tr>
   <tr>
     <td><code>take off</code></td>
-    <td>Starts the drone's propellers and lifts it to a height of 10 meters. The drone enters flying state.</td>
+    <td>Starts the drone's propellers and climbs to the default height of 10 scene units. The drone enters flying state.</td>
     <td>No</td>
   </tr>
   <tr>
@@ -247,7 +254,7 @@
   </tr>
   <tr>
     <td><code>set altitude [N]</code></td>
-    <td>Change the drone's altitude to the specified value (in meters). The drone smoothly transitions to the target altitude.</td>
+    <td>Change the drone's altitude to the specified value in scene units. The drone smoothly transitions to the target altitude.</td>
     <td>Yes</td>
   </tr>
   <tr>
@@ -272,12 +279,12 @@
   </tr>
   <tr>
     <td><code>walk [N]</code></td>
-    <td>Move the drone forward by the specified distance (in meters). The drone moves in the direction it is currently facing.</td>
+    <td>Move the drone forward by the specified distance in scene units. The drone moves in the direction it is currently facing.</td>
     <td>Yes</td>
   </tr>
   <tr>
     <td><code>walk climbing forward [N] climb [N]</code></td>
-    <td>Move the drone forward while changing altitude. <code>forward</code> is the distance in meters, and <code>climb</code> is the relative altitude change; negative climb values descend down to the safe altitude.</td>
+    <td>Move the drone forward while changing altitude. Both <code>forward</code> and <code>climb</code> use scene units. Negative climb values descend to the safe altitude.</td>
     <td>Yes</td>
   </tr>
   <tr>
@@ -356,7 +363,7 @@
   <tr>
     <td><code>Altitude</code></td>
     <td>Number</td>
-    <td>Returns the drone's current altitude in meters.</td>
+    <td>Returns the drone's current altitude in scene units.</td>
   </tr>
   <tr>
     <td><code>Direction</code></td>
@@ -513,7 +520,7 @@
 
 <h2 id="scenarios">Scenarios</h2>
 
-<p>Drone Commander includes four 3D environments that you can switch between using the dropdown in the left panel menu.</p>
+<p>Use the <strong>Scenario</strong> dropdown in the header to choose one of four 3D environments.</p>
 
 <table class="block-table">
   <tr>
@@ -521,19 +528,19 @@
     <th>Description</th>
   </tr>
   <tr>
-    <td><strong>Campo di volo</strong> (Flight Field)</td>
+    <td><strong>Flight Field</strong></td>
     <td>A grassy airfield with a runway, gates at different heights, a low tunnel, a pylon slalom, and a landing pad. The default environment.</td>
   </tr>
   <tr>
-    <td><strong>Pista urbana</strong> (Urban Track)</td>
+    <td><strong>Urban Course</strong></td>
     <td>A city environment with buildings and urban scenery.</td>
   </tr>
   <tr>
-    <td><strong>Metropoli</strong> (Metropolis)</td>
+    <td><strong>Metropolis</strong></td>
     <td>A large city with skyscrapers and dense urban layout.</td>
   </tr>
   <tr>
-    <td><strong>Isola tropicale</strong> (Tropical Island)</td>
+    <td><strong>Tropical Island</strong></td>
     <td>A tropical island with water, sand, and island vegetation.</td>
   </tr>
 </table>
@@ -592,7 +599,7 @@
 
 <h2 id="language">Language Selection</h2>
 
-<p>Drone Commander supports multiple languages. Use the dropdown in the left panel menu to switch between:</p>
+<p>Use the <strong>Language</strong> dropdown in the header to choose from these languages.</p>
 
 <ul>
   <li><strong>English</strong> — Default</li>
@@ -634,7 +641,7 @@
   └── land
   End</pre>
 
-<p>What happens: The drone takes off, flies forward 10 meters, turns 180°, flies back 10 meters, and lands at the original spot.</p>
+<p>The drone takes off, flies forward 10 scene units, turns 180°, flies back 10 scene units, and lands at the original spot.</p>
 
 <h3>3. Square Pattern</h3>
 <p>Fly in a square by repeatedly moving and turning.</p>
@@ -725,7 +732,7 @@
   <li><strong>Drone reset:</strong> When you run a program, the drone automatically resets to its starting position (center of the map) before execution.</li>
   <li><strong>Collision detection:</strong> The drone will not clip through the ground or terrain objects. Altitude is automatically clamped to stay above terrain.</li>
   <li><strong>Autosave:</strong> Works in all modern browsers. Clearing your browser's local storage will delete saved programs and preferences.</li>
-  <li><strong>No internet required:</strong> After the initial page load, Drone Commander runs entirely in your browser. All libraries are loaded locally.</li>
+  <li><strong>Browser-based simulation.</strong> The app and all libraries are served from the same static site.</li>
 </ul>
 
 <h3>If something doesn't work</h3>
@@ -785,7 +792,7 @@
 </ul>
 
 <footer>
-  Drone Commander — MIT License. Created by <a href="https://github.com/vroby65">vroby65</a>.
+  DroneCommander · MIT License. Created by <a href="https://github.com/vroby65">vroby65</a>.
   <br>
   <a href="https://github.com/vroby65/DroneCommander">GitHub Repository</a>
 </footer>

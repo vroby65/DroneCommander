@@ -10,6 +10,7 @@ COLORS = {
     'green': '0.18 0.40 0.22', 'leaf': '0.32 0.55 0.25',
     'blue': '0.13 0.43 0.57', 'red': '0.75 0.16 0.12',
     'light': '1.00 0.83 0.42', 'rock': '0.39 0.44 0.43',
+    'field-ink': '0.13 0.33 0.32', 'field-marking': '0.63 0.86 0.75',
 }
 
 
@@ -117,9 +118,38 @@ def bin(m, x, z):
     m.taper(x, 6, z, 2.7, 2.7, 0.7, 'blue', 8)
 
 
+def field_tree(m, x, z, scale):
+    m.taper(x, 0, z, 2.0*scale, 1.0*scale, 27*scale, 'wood', 7)
+    for dx, dz, base, radius in [(0, 0, 16, 12), (-5, 2, 24, 9), (5, -3, 27, 8)]:
+        m.taper(x+dx*scale, base*scale, z+dz*scale,
+                radius*scale, radius*0.48*scale, 10*scale, 'green', 7)
+        m.taper(x+dx*scale, (base+10)*scale, z+dz*scale,
+                radius*0.48*scale, 1.2*scale, 7*scale, 'leaf', 7)
+
+
 m = Model()
 # Flight field: marked runway, cones, training gates and a service hangar.
 m.lines.append('o scenery')
+bench(m, -5, 55)
+for x, z, scale in [
+    (50, -50, 1), (-500, -300, 1.1), (-480, -280, 0.85), (-510, -310, 0.74),
+    (700, 250, 1), (720, 240, 0.83), (690, 270, 0.88),
+    (-200, 800, 1.1), (-185, 810, 0.85), (-212, 813, 0.9),
+    (300, -600, 1.0), (320, -590, 0.8), (284, -611, 0.85),
+    (-284, -120, 0.78), (-299, -145, 1.06), (-290, -174, 0.88),
+]:
+    field_tree(m, x, z, scale)
+
+# Lines around the launch disc and painted chevrons lead toward gate one.
+# These pieces have no collision volume across the turn or inside any gate.
+for x in [-11.8, 11.8]:
+    m.box(x, 0.04, 0, 1.3, 0.08, 20, 'field-ink')
+for z in [-10, 10]:
+    m.box(0, 0.04, z, 24.9, 0.08, 1.3, 'field-ink')
+for x, z in [(-24, -4), (-35, -7), (-46, -12), (-59, -20)]:
+    m.mesh([(x-4, 0.05, z), (x+3, 0.05, z+3), (x+2, 0.05, z),
+            (x+3, 0.05, z-3)], [(0, 1, 2), (0, 2, 3)], 'field-marking')
+
 m.box(80, 0.15, -80, 28, 0.3, 280, 'asphalt')
 for x in [67, 93]:
     m.box(x, 0.34, -80, 0.6, 0.08, 274, 'white')
@@ -304,10 +334,10 @@ for x in [76, 94]:
         m.taper(x, 9.5, z, 1.3, 1.3, 0.8, 'white', 8)
     m.box(x, 8, 27.5, 0.7, 0.7, 185, 'white')
 m.box(85, 4, -72, 42, 1.2, 12, 'wood')
-m.box(85, 4, 125, 42, 1.2, 16, 'wood')
+m.box(85, 4, 125, 42, 1.2, 24, 'wood')
 for x in [68, 102]:
-    m.taper(x, -3, 130, 1, 1, 13, 'wood', 8)
-    m.taper(x, 9.5, 130, 1.3, 1.3, 0.8, 'white', 8)
+    m.taper(x, -3, 135, 1, 1, 13, 'wood', 8)
+    m.taper(x, 9.5, 135, 1.3, 1.3, 0.8, 'white', 8)
 # Offshore lighthouse on a rock foundation, clear of the existing islands.
 m.taper(-85, -2, -90, 22, 15, 9, 'rock', 10)
 for i in range(5):
@@ -348,6 +378,16 @@ m.box(90, 10, -72, 0.8, 12, 0.8, 'white')
 m.box(90, 13, -72, 6, 6, 1.5, 'red')
 m.box(90, 13, -72.8, 4, 1, 0.2, 'white')
 m.box(90, 13, -72.8, 1, 4, 0.2, 'white')
+# Painted corners leave the centre of the timber deck clear for touchdown.
+for dx in [-1, 1]:
+    for dz in [-1, 1]:
+        m.box(84+dx*5, 4.62, 124+dz*6, 3, 0.04, 0.5, 'white')
+        m.box(84+dx*6.25, 4.62, 124+dz*5, 0.5, 0.04, 2.5, 'white')
+# A flat lid spans the full rotor footprint for the optional precision landing.
+m.box(98, 7.1, 124, 13, 5, 13, 'wood')
+for dx in [-4, 4]:
+    m.box(98+dx, 7.1, 124, 0.7, 5, 13.1, 'metal')
+m.box(98, 9.8, 124, 13.2, 0.4, 13.2, 'sand')
 m.save('isola')
 
 (MODELS / 'scenery.mtl').write_text(

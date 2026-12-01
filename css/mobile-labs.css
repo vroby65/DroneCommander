@@ -1,0 +1,142 @@
+@media (max-width: 720px), (pointer: coarse) and (max-height: 480px) {
+    body[data-mode="blockly"] #leftPanel {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        width: auto;
+        min-width: 0;
+        min-height: 0;
+        padding: 6px;
+        overflow: hidden;
+    }
+
+    body[data-mode="blockly"] #divider {
+        display: none;
+    }
+
+    body[data-mode="blockly"] #menu {
+        margin-bottom: 6px;
+    }
+
+    body[data-mode="blockly"] #blocklyDiv {
+        flex: 1 1 0;
+        height: auto;
+        min-height: 0;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    body[data-mode="blockly"] #rightPanel {
+        min-width: 0;
+    }
+
+    body[data-mode="blockly"] #webglContainer {
+        flex: 1 1 0;
+        aspect-ratio: auto;
+    }
+
+    body[data-mode="blockly"] #viewerToolbar {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr) auto auto;
+        padding-block: 4px;
+    }
+
+    body[data-mode="blockly"] #fileNameLabel {
+        min-width: 0;
+        margin: 0;
+    }
+
+    body[data-mode="blockly"] #cameraPreviewControl {
+        min-width: 0;
+        margin-inline-end: 0;
+        white-space: normal;
+        font-size: 11px;
+    }
+
+    body[data-mode="blockly"] #menu button,
+    body[data-mode="blockly"] #viewerToolbar button {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    body[data-mode="blockly"] #statusPanel {
+        max-height: 33%;
+        padding: 6px;
+    }
+
+    body[data-mode="blockly"] #statusPanel table {
+        width: 100%;
+    }
+
+    body[data-mode="blockly"] #mediaSaveDirectoryFields {
+        flex-wrap: wrap;
+    }
+
+    body[data-mode="blockly"] #statusPanel #mediaSaveDirectoryPath {
+        flex-basis: 100%;
+        min-width: 0;
+    }
+
+    body[data-mode="blockly"] .variableValue {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    body[data-mode="python"] #flightDeck {
+        position: absolute;
+        z-index: 8;
+        inset-inline-start: 8px;
+        inset-block-end: 8px;
+        padding: 4px 6px;
+        border: 0;
+        border-radius: 6px;
+    }
+
+    #pythonPanel {
+        flex: 0 0 min(350px, 48%);
+        min-width: 0;
+        padding: 10px;
+    }
+
+    #pythonPanel .python-examples {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 6px;
+    }
+
+    #pythonExample {
+        min-width: 0;
+        width: 100%;
+    }
+
+    #pythonPanel .python-actions {
+        position: sticky;
+        z-index: 2;
+        inset-block-end: 0;
+        margin: 0 -10px 10px;
+        padding: 5px 10px;
+        background: var(--paper);
+    }
+
+    #pythonPanel .python-actions button {
+        min-height: 44px;
+    }
+
+    #pythonSource {
+        block-size: clamp(90px, 20dvh, 200px);
+        min-height: 90px;
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+    body:is([data-mode="blockly"], [data-mode="python"]) #container {
+        flex-direction: column;
+    }
+
+    #pythonPanel {
+        flex-basis: 56%;
+        border-inline-start: 0;
+        border-block-start: 1px solid var(--line);
+    }
+}

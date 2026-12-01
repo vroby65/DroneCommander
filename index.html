@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <meta charset="UTF-8">
     <link rel="icon" href="Drone Commander.png">
-    <title>Drone Commander</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DroneCommander</title>
     <style>
       body, html {
         margin: 0;
@@ -262,6 +263,9 @@
       
     </style>
     <!-- Include Blockly -->
+    <link rel="stylesheet" href="css/lab.css">
+    <link rel="stylesheet" href="css/control-settings.css">
+    <link rel="stylesheet" href="css/mobile-labs.css">
     <script src="libs/blockly_compressed.min.js"></script>
     <script src="libs/blocks_compressed.min.js"></script>
     <script src="libs/Msg/en.js"></script>
@@ -273,42 +277,83 @@
     <script src="libs/OBJLoader.js"></script>  
     
   </head>
-  <body>
-    <div id="container">
+  <body data-mode="blockly">
+    <header class="lab-header">
+      <h1>DroneCommander</h1>
+      <label class="header-field">
+        <span data-i18n>Mode</span>
+        <select id="flightMode">
+          <option value="flight" data-i18n>Free Flight</option>
+          <option value="academy" data-i18n>Flight Academy</option>
+          <option value="blockly" selected data-i18n>Blockly Lab</option>
+          <option value="python" data-i18n>Python Lab</option>
+        </select>
+      </label>
+      <div id="scenarioControls">
+        <label class="header-field">
+          <span data-i18n>Scenario</span>
+          <select id="scenarioSelect"><option value=""></option></select>
+        </label>
+        <label class="header-field">
+          <span data-i18n>Graphics</span>
+          <select id="graphicsSelect">
+            <option value="performance">Performance</option>
+            <option value="balanced">Balanced</option>
+            <option value="quality">Quality</option>
+          </select>
+        </label>
+      </div>
+      <div class="header-settings">
+        <label class="header-field">
+          <span data-i18n>Language</span>
+          <select id="languageSelect">
+            <option lang="en" value="en">English</option>
+            <option lang="it" value="it">Italiano</option>
+          </select>
+        </label>
+        <label id="darkThemeControl" for="darkThemeToggle">
+          <input type="checkbox" id="darkThemeToggle">
+          <span id="labelDarkTheme">Dark theme</span>
+        </label>
+        <button id="helpBtn" type="button">Help</button>
+        <button id="showDockGuide" type="button" aria-controls="dockLesson" hidden data-i18n>Activity guide</button>
+      </div>
+    </header>
+    <section id="dockLesson" aria-labelledby="dockObjective" hidden>
+      <img class="dock-preview" src="screenshots/island-dock.png" alt="">
+      <div class="dock-copy">
+        <label id="activityPicker" hidden><span data-i18n>Activity</span> <select id="activityChoice"></select></label>
+        <span id="dockStage"></span>
+        <h2 id="dockObjective" tabindex="-1" aria-live="polite"></h2>
+        <p id="dockInstruction"></p>
+      </div>
+      <div class="dock-actions">
+        <output id="searchTime" aria-label="Search time" data-i18n-label hidden aria-live="off"></output>
+        <button id="dockAction" type="button"></button>
+        <button id="sceneExtra" type="button" hidden></button>
+        <button id="dockStarter" type="button" hidden data-i18n>Load starter</button>
+        <details id="dockHint"><summary data-i18n>Hint</summary><p></p></details>
+        <span id="dockFeedback" role="status"></span>
+      </div>
+      <button id="hideDockGuide" aria-label="Close activity guide" data-i18n-label type="button">×</button>
+    </section>
+    <dialog id="photoRound" aria-labelledby="roundHeading" aria-describedby="roundInstruction">
+      <h2 id="roundHeading"></h2>
+      <p id="roundInstruction"></p>
+      <div class="round-photos">
+        <figure id="clueFigure"><figcaption data-i18n>Clue photo</figcaption><div></div></figure>
+        <figure id="matchFigure"><figcaption data-i18n>Finder’s photo</figcaption><div></div></figure>
+      </div>
+      <label id="timeOption" hidden><input id="timeSearch" type="checkbox"> <span data-i18n>Time this search</span></label>
+      <label id="recordOption" hidden><input id="recordSearch" type="checkbox"> <span data-i18n>Record the finder’s route for coding</span></label>
+      <div class="round-actions"><button id="roundPrimary" type="button" autofocus></button><button id="roundSecondary" type="button"></button></div>
+    </dialog>
+    <main id="container">
       <div id="leftPanel">
         <div id="menu">
-          <img src="Drone Commander.png" width="64px">    
-          <select id="languageSelect">
-            <option value="en">English</option>
-            <option value="it">Italiano</option>
-            <option value="fr">Français</option>
-            <option value="de">Deutsch</option>
-            <option value="es">Español</option>
-            <option value="pt">Português</option>
-            <option value="ar">العربية</option>
-            <option value="zh">简体中文</option>
-            <option value="ko">한국어</option>
-            <option value="ja">日本語</option>
-          </select>
           <button id="newBtn">New</button>
           <button id="loadBtn">Load</button>
           <button id="saveBtn">Save</button>
-          <div id="scenarioControls">
-            <select id="scenarioSelect">
-              <option value=""></option>
-            </select>
-            <select id="graphicsSelect">
-              <option value="performance"></option>
-              <option value="balanced"></option>
-              <option value="quality"></option>
-            </select>
-            <button id="helpBtn"></button>
-          </div>
-          <label id="darkThemeControl" for="darkThemeToggle">
-            <input type="checkbox" id="darkThemeToggle">
-            <span id="labelDarkTheme">Dark theme</span>
-          </label>
-
           <input type="file" id="fileInput" style="display:none">
         </div>
         <div id="blocklyDiv"></div>
@@ -316,17 +361,53 @@
       <div id="divider"></div>
       <div id="rightPanel">
         <div id="viewerToolbar">
-          <button id="toggleWebglBtn" >🗖</button>
+          <button id="toggleWebglBtn" aria-label="Toggle expanded view" data-i18n-label>🗖</button>
           <span id="fileNameLabel"></span>
           <label id="cameraPreviewControl" for="cameraPreviewToggle">
             <input type="checkbox" id="cameraPreviewToggle" checked>
             <span id="labelCameraPreview">Camera preview</span>
           </label>
-          <button id="runBtn" ><font color='green'>▶</font></button>
-          <button id="stopBtn" disabled ><font color='red'>■</font></button>
+          <button id="runBtn" aria-label="Run Blockly program" data-i18n-label><font color='green'>▶</font></button>
+          <button id="stopBtn" aria-label="Stop and reset Blockly program" data-i18n-label disabled><font color='red'>■</font></button>
         </div>
         <div id="webglContainer">
+          <figure id="pinnedClue" hidden><figcaption data-i18n>Clue photo</figcaption></figure>
+          <div id="dockWaypoint" aria-hidden="true" hidden><i></i><span></span></div>
           <div id="droneCameraPanel"></div>
+          <details id="routeRecorder">
+            <summary data-i18n>Flight recorder</summary>
+            <div class="route-options">
+              <p id="routeStatus" role="status" data-i18n>Start at the launch pad, fly a route, then land to save it.</p>
+              <button type="button" id="recordRoute" disabled data-i18n>Record from launch pad</button>
+              <button type="button" id="routeBlocks" hidden data-i18n>Open as blocks</button>
+              <button type="button" id="routePython" hidden data-i18n>Open as Python</button>
+            </div>
+          </details>
+          <label id="routeComparison" hidden><input type="checkbox" checked> <span data-i18n>Recorded path</span></label>
+          <div class="flight-hud"><span class="flight-hud-label" data-i18n>Simulated telemetry</span><span id="manualTelemetry" data-i18n>Loading Flight Field…</span></div>
+          <div id="touchFlightControls" hidden></div>
+        </div>
+        <div id="flightDeck">
+          <div class="flight-actions">
+            <button id="manualTakeoff" class="primary-action" type="button" disabled data-i18n>Take off</button>
+            <button id="manualLand" type="button" disabled data-i18n>Land</button>
+            <button id="manualReset" type="button" disabled data-i18n>Reset</button>
+          </div>
+          <label class="view-field">
+            <span data-i18n>View</span>
+            <select id="flightCamera">
+              <option value="chase" data-i18n>Chase</option>
+              <option value="observer" data-i18n>Fixed observer</option>
+              <option value="fpv" data-i18n>Onboard (FPV)</option>
+            </select>
+          </label>
+          <div id="flightControlSettings"></div>
+          <div class="key-guide" aria-label="Keyboard flight controls" data-i18n-label>
+            <span><kbd>W</kbd><kbd>S</kbd> <span data-i18n>Climb / descend</span></span>
+            <span><kbd>A</kbd><kbd>D</kbd> <span data-i18n>Yaw</span></span>
+            <span><kbd>↑</kbd><kbd>↓</kbd> <span data-i18n>Forward / back</span></span>
+            <span><kbd>←</kbd><kbd>→</kbd> <span data-i18n>Strafe</span></span>
+          </div>
         </div>
         <div id="statusPanel">
           <table>
@@ -362,11 +443,59 @@
           </table>
         </div>
       </div>
-    </div>
+      <section id="academyPanel" class="lab-sidebar" aria-label="Flight Academy" data-i18n-label hidden></section>
+      <section id="pythonPanel" class="lab-sidebar" aria-labelledby="pythonHeading" hidden>
+        <h2 id="pythonHeading" data-i18n>Python Lab</h2>
+        <p data-i18n>Run a Python flight script in the simulator. Move in centimetres and turn in degrees.</p>
+        <div class="python-examples">
+          <label for="pythonExample" data-i18n>Example</label>
+          <select id="pythonExample">
+            <option value="square" data-i18n>Fly a square</option>
+            <option value="marker" data-i18n>Detect a marker</option>
+            <option value="line" data-i18n>Follow a line</option>
+            <option value="landing" data-i18n>Land on a marker</option>
+          </select>
+          <button id="pythonLoadExample" type="button" data-i18n>Load</button>
+        </div>
+        <label for="pythonSource" data-i18n>Flight script</label>
+        <textarea id="pythonSource" rows="12" maxlength="12000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="python-actions">
+          <button id="pythonRun" class="primary-action" type="button" disabled data-i18n>Run script</button>
+          <button id="pythonStop" type="button" disabled data-i18n>Stop and reset</button>
+        </div>
+        <p id="pythonStatus" role="status"></p>
+        <pre id="pythonOutput" aria-label="Script output" data-i18n-label tabindex="0" hidden></pre>
+        <figure id="pythonCameraFrame" hidden>
+          <canvas id="pythonCameraPixels" width="160" height="120" aria-label="Last simulated camera frame" data-i18n-label></canvas>
+          <figcaption id="pythonCameraCaption"></figcaption>
+        </figure>
+        <details>
+          <summary data-i18n>Supported commands</summary>
+          <p><span data-i18n>Use</span> <code>Tello()</code>, <code>connect()</code>, <code>takeoff()</code>, <code>land()</code> <span data-i18n>and</span> <code>end()</code>. <span data-i18n>Move with</span> <code>move_forward(cm)</code> <span data-i18n>or the corresponding back, left, right, up and down commands. Turn with</span> <code>rotate_clockwise(degrees)</code> <span data-i18n>or</span> <code>rotate_counter_clockwise(degrees)</code>.</p>
+          <p><span data-i18n>Use</span> <code>print()</code> <span data-i18n>to inspect</span> <code>get_height()</code>, <code>get_yaw()</code> <span data-i18n>and</span> <code>get_battery()</code>. <span data-i18n>These readings are simulated.</span></p>
+          <p><span data-i18n>Use</span> <code>send_rc_control(right, forward, up, yaw)</code> <span data-i18n>with values from −100 to 100. Each call applies the input for 0.25 seconds.</span></p>
+          <p><span data-i18n>Use</span> <code>get_frame("forward")</code> <span data-i18n>or</span> <code>get_frame("down")</code> <span data-i18n>to read 160 × 120 simulated pixels. The vision examples use the yellow line and magenta landing marker in Flight Field.</span></p>
+        </details>
+      </section>
+    </main>
     
+    <script src="js/localization.js"></script>
     <script src="js/blockly.js"></script>
+    <script src="js/manual-flight.js"></script>
+    <script src="js/control-settings.js"></script>
     <script src="js/drone-commands.js"></script>
     <script src="js/ui.js"></script>
+    <script src="js/flight-controls.js"></script>
+    <script src="js/academy-ghost.js"></script>
+    <script src="js/flight-academy.js"></script>
+    <script src="js/flight-art.js"></script>
+    <script src="js/simulated-camera.js"></script>
+    <script src="js/python-lab.js"></script>
+    <script src="js/scenario-activities.js"></script>
+    <script src="js/dock-guide.js"></script>
+    <script src="js/lab-ui.js"></script>
+    <script src="js/flight-recording.js"></script>
+    <script src="js/recording-ui.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>

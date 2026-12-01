@@ -71,6 +71,29 @@ for (const name of ['campo', 'citta', 'metropoli', 'isola']) {
     });
 }
 
+test('Urban Course cottages have one chimney above a continuous sloped roof', () => {
+    const { objects } = JSON.parse(fs.readFileSync(path.join(root, 'backgrounds', 'citta.json')));
+    const houses = objects.filter(item => item.model.startsWith('little_house_'));
+    assert.ok(houses.length > 0);
+    for (const filename of new Set(houses.map(house => house.model))) {
+        const house = new THREE.OBJLoader().parse(fs.readFileSync(path.join(root, 'models', filename), 'utf8'));
+        house.updateMatrixWorld(true);
+        const ray = new THREE.Raycaster();
+        function height(x, z) {
+            ray.set(new THREE.Vector3(x, 5, z), new THREE.Vector3(0, -1, 0));
+            return ray.intersectObject(house, true)[0]?.point.y;
+        }
+        assert.ok(height(-0.37, 0.24) > 0.95, 'the left chimney remains');
+        for (const x of [0.27, 0.31, 0.37, 0.43, 0.47]) {
+            for (const z of [0.15, 0.18, 0.24, 0.30, 0.33]) {
+                const roofHeight = height(x, z);
+                assert.ok(Math.abs(roofHeight - (0.85 - z)) < 0.05,
+                    `continuous roof at ${x},${z}: ${roofHeight}`);
+            }
+        }
+    }
+});
+
 test('campo: fly through the training course and land under a gate or on the pad', () => {
     const { model } = loadScenery({ model: 'details-campo.obj', material: 'scenery.mtl' });
     const frames = [];
