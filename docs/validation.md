@@ -32,6 +32,8 @@ Chrome verified takeoff, keyboard translation and yaw, braking to hover, all thr
 
 Training positions, speeds, and heading use a documented metres-based profile. The scene scale is approximately 40 scene units per metre. The 0.32 m takeoff increment and motion parameters are simulation choices awaiting real-aircraft calibration. Saved Blockly programs keep their original scene units.
 
+- [ ] **Calibrate the training profile against a physical Tello.** Awaiting access to a drone. When one is available, measure takeoff height, hover drift, movement and braking, and yaw response. Compare the measurements with the simulator and record any tuning changes.
+
 ## V0.4 · Flight Academy
 
 Six lessons cover takeoff and landing, steady hover, orientation, square flight, ordered gates, and precision landing. Tests confirm the hover tolerance and duration, heading wrap, corner order, gate direction and clearance, landing error, collision rejection, and personal-best ordering. Local records favour accuracy first and use elapsed time to break ties.
