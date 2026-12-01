@@ -7,6 +7,8 @@ No build step or package installation is required. Serve the repository with
 - `index.html` loads the bundled libraries and app scripts in dependency order.
   `js/manual-flight.js` supplies pure training motion. `js/flight-controls.js`
   arbitrates Free Flight, Flight Academy, Blockly Lab and Python Lab.
+- `js/control-settings.js` manages local input preferences and touch events.
+  `css/control-settings.css` styles the remapping panel and Mode 2 sticks.
 - `js/flight-academy.js` owns lesson scoring. `js/python-lab.js` runs in a
   Worker and dispatches validated simulator commands through `js/lab-ui.js`.
 - `js/flight-art.js` provides training-mode visuals, and `css/lab.css`

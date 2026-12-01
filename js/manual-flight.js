@@ -15,6 +15,18 @@ const manualFlight = (() => {
     const createMotion = () => ({ x: 0, y: 0, z: 0, yaw: 0 });
     const clampAxis = value => Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0;
     const approach = (value, target, limit) => value + Math.max(-limit, Math.min(limit, target - value));
+    const defaultKeyboardBindings = Object.freeze({
+        up: 'KeyW', down: 'KeyS',
+        yawLeft: 'KeyA', yawRight: 'KeyD',
+        forward: 'ArrowUp', backward: 'ArrowDown',
+        left: 'ArrowLeft', right: 'ArrowRight',
+    });
+    const defaultGamepadBindings = Object.freeze({
+        right: Object.freeze({ axis: 2, reverse: false }),
+        up: Object.freeze({ axis: 1, reverse: false }),
+        forward: Object.freeze({ axis: 3, reverse: false }),
+        yaw: Object.freeze({ axis: 0, reverse: false }),
+    });
 
     function stepMotion(motion, heading, controls, elapsed, tuning = profile) {
         const dt = Math.max(0, Math.min(elapsed || 0, tuning.maxFrameSeconds));
@@ -48,31 +60,36 @@ const manualFlight = (() => {
         };
     }
 
-    function keyboardControls(keys) {
+    function keyboardControls(keys, bindings = defaultKeyboardBindings) {
+        const pressed = action => Number(keys.has(bindings[action]));
         return {
-            right: Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft')),
-            up: Number(keys.has('KeyW')) - Number(keys.has('KeyS')),
-            forward: Number(keys.has('ArrowUp')) - Number(keys.has('ArrowDown')),
-            yaw: Number(keys.has('KeyD')) - Number(keys.has('KeyA')),
+            right: pressed('right') - pressed('left'),
+            up: pressed('up') - pressed('down'),
+            forward: pressed('forward') - pressed('backward'),
+            yaw: pressed('yawRight') - pressed('yawLeft'),
         };
     }
 
-    function gamepadControls(gamepad) {
-        if (gamepad?.mapping !== 'standard' || gamepad.axes.length < 4) return null;
-        const axis = value => {
-            const bounded = clampAxis(value);
+    function gamepadControls(gamepad, bindings = defaultGamepadBindings) {
+        if (gamepad?.mapping !== 'standard' || (gamepad.axes?.length ?? 0) < 4) return null;
+        const readAxis = ({ axis, reverse }) => {
+            const bounded = clampAxis(gamepad.axes[axis]);
             const deadZone = 0.15;
-            return Math.sign(bounded) * Math.max(0, (Math.abs(bounded) - deadZone) / (1 - deadZone));
+            const direction = Boolean(axis % 2) === reverse ? 1 : -1;
+            return direction * Math.sign(bounded) * Math.max(0, (Math.abs(bounded) - deadZone) / (1 - deadZone)) || 0;
         };
         return {
-            right: axis(gamepad.axes[2]) || 0,
-            up: -axis(gamepad.axes[1]) || 0,
-            forward: -axis(gamepad.axes[3]) || 0,
-            yaw: axis(gamepad.axes[0]) || 0,
+            right: readAxis(bindings.right),
+            up: readAxis(bindings.up),
+            forward: readAxis(bindings.forward),
+            yaw: readAxis(bindings.yaw),
         };
     }
 
-    return { sceneUnitsPerMetre, profile, createMotion, stepMotion, keyboardControls, gamepadControls };
+    return {
+        sceneUnitsPerMetre, profile, createMotion, stepMotion,
+        defaultKeyboardBindings, defaultGamepadBindings, keyboardControls, gamepadControls,
+    };
 })();
 
 if (typeof module === 'object' && module.exports) module.exports = manualFlight;

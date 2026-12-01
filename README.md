@@ -18,7 +18,7 @@ DroneCommander is a browser-based 3D drone playground. Practise flying, try shor
 4. Choose **Flight Academy** to practise hovering, orientation, square flight, gates, and precision landing. Start with **Takeoff & landing** and repeat it to improve your local personal best.
 5. Use **Open Blockly example** in a lesson to program the flight. Save your current workspace first if you want to keep it. Try the [Python Lab square](docs/python-lab.md) to see the same idea in code.
 
-Standard-mapped gamepads use Mode 2 axes in Free Flight and Flight Academy. Use the on-screen buttons for takeoff, landing, and reset. A centred gamepad is required before movement input resumes after a reset or loss of focus.
+Free Flight and Flight Academy use Mode 2 by default for standard gamepads and touch sticks. Use **Controls** to change keyboard bindings, swap or reverse gamepad axes, and show or hide the touch sticks. The browser remembers these settings. The on-screen buttons handle takeoff, landing, and reset. Centre the gamepad after a reset or loss of focus to resume movement.
 
 Training telemetry is simulated. The training modes use metres, seconds, and clockwise heading, with 0° pointing along world −X and 90° along world −Z. The world is Y-up and uses approximately 40 scene units per metre for the training profile. The Python Lab uses centimetres for Tello-style movement commands. Blockly XML retains the original scene units. See the [milestone validation](docs/validation.md) for browser checks, device measurements, and asset provenance.
 

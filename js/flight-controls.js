@@ -8,7 +8,7 @@ const manualReset = document.getElementById('manualReset');
 const manualTelemetry = document.getElementById('manualTelemetry');
 const blocklyRunButton = document.getElementById('runBtn');
 const flightModes = new Set(['blockly', 'flight', 'academy', 'python']);
-const manualKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const defaultFlightKeys = new Set(Object.values(manualFlight.defaultKeyboardBindings));
 const flightKeys = new Set();
 const { sceneUnitsPerMetre, profile: trainingProfile } = manualFlight;
 const neutralControls = Object.freeze({ right: 0, forward: 0, up: 0, yaw: 0 });
@@ -28,6 +28,16 @@ let lastScriptedSpeed = 0;
 
 const isManualMode = () => selectedFlightMode === 'flight' || selectedFlightMode === 'academy';
 const readyToFly = () => Boolean(drone?.mesh && scenarioReady);
+const canPilot = () => readyToFly() && drone.flying && !transition && !activeCommand &&
+    !collisionEmergencyActive && !inputsSuspended;
+const blocksFlightKeys = target => target.closest?.('input,select,textarea,[contenteditable]');
+const inputSettings = window.droneCommanderControlSettings?.mount({
+    settingsRoot: document.getElementById('flightControlSettings'),
+    touchRoot: document.getElementById('touchFlightControls'),
+    canPilot: () => isManualMode() && canPilot(),
+    isManual: isManualMode,
+    onChange: clearFlightInput,
+});
 
 function getFlightState(elapsed = 0) {
     const position = drone?.mesh?.position;
@@ -63,6 +73,7 @@ function dispatchFlightEvent(name, detail = getFlightState()) {
 
 function clearFlightInput() {
     flightKeys.clear();
+    inputSettings?.clearTouch();
     motion = manualFlight.createMotion();
     gamepadArmed = false;
     pythonControls = null;
@@ -116,21 +127,25 @@ function setPracticeFlightMode(mode) {
     resetPracticeFlight();
     if (drone) drone.speed = 1;
     setFlightCamera(flightCameraSelect.value);
+    inputSettings?.updateMode();
     if (mode === 'blockly') Blockly.svgResize(workspace);
     updateViewerCanvases();
     dispatchFlightEvent('modechange');
 }
 
 function readManualControls() {
+    if (inputSettings?.blocked) return neutralControls;
+    const touches = inputSettings?.touchControls();
+    if (touches) return touches;
     const gamepads = Array.from(navigator.getGamepads?.() ?? []);
     const gamepad = gamepads.find(pad => pad?.mapping === 'standard');
     if ((gamepad?.index ?? -1) !== gamepadIndex) {
         gamepadArmed = false;
         gamepadIndex = gamepad?.index ?? -1;
     }
-    const controls = manualFlight.gamepadControls(gamepad);
+    const controls = manualFlight.gamepadControls(gamepad, inputSettings?.gamepad);
     if (controls && Object.values(controls).every(value => value === 0)) gamepadArmed = true;
-    if (flightKeys.size) return manualFlight.keyboardControls(flightKeys);
+    if (flightKeys.size) return manualFlight.keyboardControls(flightKeys, inputSettings?.keyboard);
     return gamepadArmed && controls ? controls : neutralControls;
 }
 
@@ -180,7 +195,7 @@ function advanceFlightFrame(dt, timestamp) {
         return;
     }
 
-    if (readyToFly() && drone.flying && !transition && !activeCommand && !collisionEmergencyActive && !inputsSuspended) {
+    if (canPilot()) {
         if (isManualMode()) applyPracticeMotion(dt, readManualControls());
         if (pythonControls) applyPracticeMotion(dt, pythonControls);
     }
@@ -240,12 +255,17 @@ manualLand.addEventListener('click', () => {
 });
 manualReset.addEventListener('click', resetPracticeFlight);
 document.addEventListener('keydown', event => {
-    if (!isManualMode() || inputsSuspended || !manualKeys.has(event.code) ||
-        event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.('input,select,textarea,[contenteditable]')) return;
+    if (!isManualMode() || inputsSuspended || inputSettings?.blocked ||
+        event.altKey || event.ctrlKey || event.metaKey || blocksFlightKeys(event.target)) return;
+    const mappedKey = inputSettings ? inputSettings.hasKey(event.code) : defaultFlightKeys.has(event.code);
+    if (!mappedKey) return;
     event.preventDefault();
-    if (!event.repeat && drone?.flying && !transition) flightKeys.add(event.code);
+    if (!event.repeat && canPilot()) flightKeys.add(event.code);
 });
 document.addEventListener('keyup', event => flightKeys.delete(event.code));
+document.addEventListener('focusin', event => {
+    if (flightKeys.size && blocksFlightKeys(event.target)) clearFlightInput();
+});
 window.addEventListener('blur', () => {
     inputsSuspended = true;
     clearFlightInput();

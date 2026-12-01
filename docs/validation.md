@@ -46,7 +46,11 @@ Chrome ran the example square and returned to the launch pad. The script printed
 
 ## Follow-on · Python camera and vision
 
-Node tests cover frame orientation, pixel coordinates, synthetic color detection, typed frame transfer, and bounded image operations. Chrome ran all three vision examples, sampled RGBA from the forward view, and reran the square. The vision landing finished 2.1 cm from the marker center in the local test.
+Node tests cover frame orientation, pixel coordinates, synthetic color detection, typed frame transfer, and bounded image operations. Chrome ran all three vision examples, sampled RGBA from the forward view, and reran the square both locally and on GitHub Pages. The vision landing finished 2.1 cm from the marker center locally and 1.1 cm away on Pages.
+
+## Follow-on · Touch controls and input mappings
+
+Chrome verified keyboard and gamepad remapping, saved preferences after reload, defaults restoration, and neutral input after gamepad disconnect. Mobile Chrome emulation verified movement with the on-screen sticks, touch cancellation, and hiding the sticks. Physical touchscreen and gamepad checks remain open.
 
 ## Attribution and asset provenance
 

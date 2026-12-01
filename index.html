@@ -264,6 +264,7 @@
     </style>
     <!-- Include Blockly -->
     <link rel="stylesheet" href="css/lab.css">
+    <link rel="stylesheet" href="css/control-settings.css">
     <script src="libs/blockly_compressed.min.js"></script>
     <script src="libs/blocks_compressed.min.js"></script>
     <script src="libs/Msg/en.js"></script>
@@ -349,6 +350,7 @@
         <div id="webglContainer">
           <div id="droneCameraPanel"></div>
           <div class="flight-hud"><span class="flight-hud-label">Simulated telemetry</span><span id="manualTelemetry">Loading Flight Field…</span></div>
+          <div id="touchFlightControls" hidden></div>
         </div>
         <div id="flightDeck">
           <div class="flight-actions">
@@ -364,6 +366,7 @@
               <option value="fpv">Onboard (FPV)</option>
             </select>
           </label>
+          <div id="flightControlSettings"></div>
           <div class="key-guide" aria-label="Keyboard flight controls">
             <span><kbd>W</kbd><kbd>S</kbd> Climb / descend</span>
             <span><kbd>A</kbd><kbd>D</kbd> Yaw</span>
@@ -443,6 +446,7 @@
     
     <script src="js/blockly.js"></script>
     <script src="js/manual-flight.js"></script>
+    <script src="js/control-settings.js"></script>
     <script src="js/drone-commands.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/flight-controls.js"></script>
