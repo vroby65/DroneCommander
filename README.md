@@ -145,6 +145,10 @@ For **curve abs**, both the intermediate point and destination use absolute prog
 - `libs/` - Vendored Blockly and Three.js libraries.
 - `screenshots/` - README screenshots generated from the current app.
 
+## Derived projects
+
+- **[zey-2's DroneCommander fork](https://github.com/zey-2/DroneCommander)** is developed separately and includes Flight Academy, Python Lab, and mobile touch controls. [Try the live demo](https://zey-2.github.io/DroneCommander/).
+
 ## Acknowledgments
 
 Thanks to Luigi Torelli for his contributions to the development of Drone Commander.
