@@ -1,5 +1,5 @@
 // Display-only measurements in the main Three.js viewer.
-// One scene unit is one centimetre; scene X/Z are horizontal and Y is up.
+// One simulator step is one scene unit; scene X/Z are horizontal and Y is up.
 const measurementRuler = (() => {
     const button = document.getElementById('rulerToggle');
     const undo = document.getElementById('rulerUndo');
@@ -26,6 +26,18 @@ const measurementRuler = (() => {
         ko: ['자', '점 취소', '지우기', '측정 세부 정보', '수평', '높이 차', '3D'],
         ja: ['定規', '点を取り消す', '消去', '測定の詳細', '水平', '高低差', '3D']
     };
+    const stepUnits = {
+        en: ['step', 'steps'],
+        it: ['passo', 'passi'],
+        fr: ['pas', 'pas'],
+        de: ['Schritt', 'Schritte'],
+        es: ['paso', 'pasos'],
+        pt: ['passo', 'passos'],
+        ar: ['خطوة', 'خطوة', 'خطوتان', 'خطوات'],
+        zh: ['步', '步'],
+        ko: ['걸음', '걸음'],
+        ja: ['歩', '歩']
+    };
     let canvas;
     let active = false;
     let points = [];
@@ -50,8 +62,12 @@ const measurementRuler = (() => {
 
     function format(value, signed = false) {
         const rounded = Math.round(Math.abs(value));
+        const lang = document.documentElement.lang || 'en';
+        const units = stepUnits[lang.split('-')[0]] || stepUnits.en;
+        const unit = units[rounded === 1 ? 0 : rounded === 2 ? (units[2] ? 2 : 1) :
+            (units[3] && rounded % 100 >= 3 && rounded % 100 <= 10 ? 3 : 1)];
         return (rounded ? (value < 0 ? '−' : signed ? '+' : '') : '') +
-            new Intl.NumberFormat(document.documentElement.lang || 'en').format(rounded) + ' cm';
+            new Intl.NumberFormat(lang).format(rounded) + ' ' + unit;
     }
 
     function describe(from, to) {

@@ -85,8 +85,8 @@ Select **Ruler** above the main 3D view to fix the simulated drone's current
 position as the origin. Click a terrain or scenery surface, then click further
 points to measure successive segments. The cyan marker previews the selected
 surface. The segment shows horizontal distance and signed height change in
-centimetres; **Measurement details** includes straight-line 3D distance and
-deltas in the fixed scene axes.
+simulator steps (one step equals one scene unit); **Measurement details**
+includes straight-line 3D distance and deltas in the fixed scene axes.
 
 Select **Ruler** again or press Esc to stop selecting points and keep the
 measurements. Reactivating the ruler resumes the chain. **Undo point** removes
