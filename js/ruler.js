@@ -85,7 +85,8 @@ const measurementRuler = (() => {
 
     function syncControls() {
         const [title, back, erase, info] = words();
-        button.textContent = '📏 ' + title;
+        button.title = title;
+        button.setAttribute('aria-label', title);
         button.setAttribute('aria-pressed', String(active));
         undo.textContent = back;
         clear.textContent = erase;
