@@ -157,3 +157,41 @@ test('campo: fly through the training course and land under a gate or on the pad
         assert.ok(Math.abs(run('drone.altitude') - 1.4) < 0.001);
     }
 });
+
+test('scenery: empty space below a canopy is clear, solid faces still collide', () => {
+    const world = vm.createContext({ THREE, console, localStorage: { getItem: () => null }, window: {} });
+    vm.runInContext(fs.readFileSync(path.join(root, 'js', 'drone-commands.js'), 'utf8'), world);
+    const run = script => vm.runInContext(script, world);
+    run(`
+        const put = (geometry, x, y, z) => {
+            const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+            mesh.position.set(x, y, z);
+            if (mesh.geometry.type === 'PlaneGeometry') mesh.rotation.x = -Math.PI / 2;
+            mesh.updateMatrixWorld(true);
+            return mesh;
+        };
+        const terrain = put(new THREE.PlaneGeometry(200, 200), 0, 0, 0);
+        registerGroundMesh(terrain);
+        registerCollisionMesh(terrain);
+        registerCollisionMesh(put(new THREE.BoxGeometry(20, 6, 40), 0, 32, 0));
+        registerCollisionMesh(put(new THREE.BoxGeometry(5, 29, 5), 0, 14.5, 15));
+        const v = (x, y, z) => new THREE.Vector3(x, y, z);
+        drone = {mesh: new THREE.Object3D(), flying: true, altitude: 10};
+        drone.mesh.position.set(-25, 10, 0);
+    `);
+    assert.equal(run('getSafeAltitudeAt(0, 0, 10)'), 1.4);
+    assert.ok(Math.abs(run('getSafeAltitudeAt(0, 0, 50)') - 36.4) < 1e-6);
+    assert.equal(run('isClearFlightPath(v(-25,10,0), v(25,10,0))'), true);
+    assert.equal(run('setDroneFlightPosition(25,10,0)'), true);
+    assert.equal(run('isClearFlightPath(v(-25,10,15), v(25,10,15))'), false);
+    assert.equal(run('isClearFlightPath(v(-25,32,0), v(25,32,0))'), false);
+    assert.equal(run('isClearFlightPath(v(0,10,0), v(0,50,0))'), false);
+    assert.equal(run('isClearFlightPath(v(0,50,0), v(0,10,0))'), false);
+    assert.equal(run('isClearFlightPath(v(-25,10,0), v(-10,0,0))'), false);
+    run(`
+        const visual = put(new THREE.BoxGeometry(5, 20, 5), 0, 10, -15);
+        visual.userData.noCollision = true;
+        registerCollisionMesh(visual);
+    `);
+    assert.equal(run('isClearFlightPath(v(-25,10,-15), v(25,10,-15))'), true);
+});

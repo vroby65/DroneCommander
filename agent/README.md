@@ -15,7 +15,8 @@ No build step or package installation is required. Serve the repository with
   coordinates are Y-up; scales are uniform. Keep the take-off origin clear.
   Terrain stays flat within 500 units of the origin to support the extended scenery.
 - Scenario meshes automatically receive shadows and collision registration.
-  The default collision uses the surface height. OBJ objects named
+  In-flight checks use the terrain and visible mesh faces, not a solid column
+  below the highest surface. Landing uses support below the drone. OBJ objects named
   `flight-obstacle` represent individual axis-aligned solids, such as posts and
   roofs, and are checked along each flight segment. Keep each object's bounds
   tight to the solid it represents so that openings stay clear.
