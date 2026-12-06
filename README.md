@@ -79,6 +79,21 @@ To fly the complete training course, select **Campo di volo** and open [the trai
 
 The project tutorials cover getting started, flying around the metropolis, using XYZ coordinates, and programming curved flights. [Browse the Italian PDF tutorials](tutorial/).
 
+## Scene Ruler
+
+Select **Ruler** above the main 3D view to fix the simulated drone's current
+position as the origin. Click a terrain or scenery surface, then click further
+points to measure successive segments. The cyan marker previews the selected
+surface. The segment shows horizontal distance and signed height change in
+centimetres; **Measurement details** includes straight-line 3D distance and
+deltas in the fixed scene axes.
+
+Select **Ruler** again or press Esc to stop selecting points and keep the
+measurements. Reactivating the ruler resumes the chain. **Undo point** removes
+the last segment; **Clear** starts over, and switching scenarios clears it.
+Right-drag and wheel zoom still control the main camera. The ruler neither
+changes the flight program nor checks whether a segment is flyable.
+
 ## On-board Camera
 
 The secondary camera renders the same Three.js environment from a mounting point just beyond the drone nose. Because its position and orientation are calculated in the drone's local coordinate space, the image follows turns, climbs, dives, and banking maneuvers.

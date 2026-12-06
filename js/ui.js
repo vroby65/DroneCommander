@@ -276,7 +276,7 @@ webglContainer.addEventListener('mousedown', e => {
     if (e.button === 1) {
         cameraAngle.x += Math.PI / 2;
     }
-    if (e.button === 0) {
+    if (e.button === 0 && !measurementRuler.isActive()) {
         camera.position.set(4, 0, 4);
         cameraAngle.x = Math.PI / 2;
         cameraAngle.y = 0;
@@ -716,6 +716,8 @@ function applyLocalizedStrings() {
     resetMediaSaveDirectoryBtn.innerText =
         Blockly.Msg.BKY_MEDIA_SAVE_DIRECTORY_RESET || 'Reset';
     updateMediaSaveDirectoryControl();
+
+    measurementRuler.syncControls();
 
     // Current flight status
     if (typeof drone !== 'undefined' && drone) {

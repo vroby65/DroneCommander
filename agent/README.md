@@ -5,10 +5,11 @@ No build step or package installation is required. Serve the repository with
 `python3 -m http.server 8000`; open `http://127.0.0.1:8000/`.
 
 - `index.html` loads the bundled libraries, then `js/blockly.js`,
-  `js/drone-commands.js`, `js/ui.js`, and `js/app.js`.
+  `js/drone-commands.js`, `js/ui.js`, `js/ruler.js`, and `js/app.js`.
 - `js/app.js` initializes localization, Blockly, Three.js, and the scenario list.
 - `js/drone-commands.js` owns rendering, flight, collision handling and media.
 - `js/ui.js` owns UI events, localization and scenario selection.
+- `js/ruler.js` owns display-only picking and measurements in the main view.
 - `backgrounds/list.json` lists the four selectable scenarios. Each scenario JSON
   references local terrain textures and OBJ/MTL models. Rotations are degrees;
   coordinates are Y-up; scales are uniform. Keep the take-off origin clear.

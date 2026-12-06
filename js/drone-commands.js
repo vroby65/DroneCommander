@@ -631,6 +631,7 @@ function loadScenario(file) {
         return;
     }
     const loadId = ++scenarioLoadId;
+    measurementRuler.reset();
 
     // Preserve infrastructure objects such as the drone, lights, and sky.
     scene.children = scene.children.filter(child => child.userData.type === 'keep');
@@ -896,6 +897,7 @@ const initThree = () => {
             const plane = new THREE.Mesh(new THREE.PlaneGeometry(16, 16, 1, 1), planeMaterial);
             plane.rotation.x = -Math.PI / 2;
             plane.position.y = 0.3;
+            plane.userData.measureSurface = true;
             plane.receiveShadow = activeGraphicsProfile.shadows;
             registerCollisionMesh(plane);
             scene.add(plane);
@@ -2123,6 +2125,7 @@ const animate = () => {
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, viewportWidth, viewportHeight);
     renderer.render(scene, camera);
+    measurementRuler.render();
 
     if (showDroneCameraPreview) {
         const previewWidth = droneCameraPanel.clientWidth;
