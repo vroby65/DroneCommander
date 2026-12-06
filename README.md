@@ -108,7 +108,7 @@ Firefox does not currently support the [`showDirectoryPicker()`](https://develop
 
 ## Collision Emergency Handling
 
-Every commanded flight position is checked against the terrain and scenery objects. If a trajectory would place the drone inside either one, Drone Commander immediately cancels the active command and command queue, stops the Blockly program, and discards any active camera recording.
+Every commanded flight position is checked against the terrain and scenery objects. For ordinary scenery, only the model's solid surfaces block flight; the space under a canopy or overhang does not count as solid, and rendered shadows are not collision surfaces. If a trajectory would place the drone inside either one, Drone Commander immediately cancels the active command and command queue, stops the Blockly program, and discards any active camera recording.
 
 The drone returns to its last collision-free position and performs a 300 ms emergency landing onto the surface below it. Pitch and roll are leveled, the propellers and engine sound stop at touchdown, and the **Run** button becomes available again. Normal takeoff and landing use terrain-aware safe altitudes and do not trigger the collision emergency.
 

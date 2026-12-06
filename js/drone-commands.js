@@ -137,6 +137,8 @@ const collisionEpsilon = 0.01;
 const collisionLandingDuration = 300;
 const collisionRayStartHeight = 10000;
 const collisionRaycaster = new THREE.Raycaster();
+const sceneryRaycaster = new THREE.Raycaster();
+const sceneryBounds = new WeakMap();
 const flightObstacleRay = new THREE.Ray();
 const flightObstacleHit = new THREE.Vector3();
 const flightPosition = new THREE.Vector3();
@@ -280,22 +282,25 @@ const collectCollisionMeshes = root => {
     root.traverse(obj => registerCollisionMesh(obj));
 };
 
-const getHeightAt = (meshes, x, z) => {
-    if (!meshes.length) return 0;
+const getHeightAt = (meshes, x, z, ceiling = collisionRayStartHeight, fallback = 0) => {
+    if (!meshes.length) return fallback;
     collisionRaycaster.set(
-        new THREE.Vector3(x, collisionRayStartHeight, z),
+        new THREE.Vector3(x, ceiling, z),
         new THREE.Vector3(0, -1, 0)
     );
     const intersections = collisionRaycaster.intersectObjects(meshes, false);
-    if (!intersections.length) return 0;
+    if (!intersections.length) return fallback;
     return intersections[0].point.y;
 };
 
-const getSurfaceHeightAt = (x, z) => getHeightAt(collisionMeshes, x, z);
 const getGroundHeightAt = (x, z) => getHeightAt(groundMeshes, x, z);
 
 const getSafeAltitudeAt = (x, z, altitude = Infinity) => {
-    let safeAltitude = getSurfaceHeightAt(x, z) + collisionPadding;
+    // Support for landing is the highest surface BELOW the drone. A roof or
+    // canopy above it is not a solid column down to the ground.
+    const ceiling = Number.isFinite(altitude) ? altitude + collisionEpsilon : collisionRayStartHeight;
+    let safeAltitude = Math.max(getGroundHeightAt(x, z),
+        getHeightAt(collisionMeshes, x, z, ceiling, -Infinity)) + collisionPadding;
     // A crossbar or roof can support a landing when the drone is already above it.
     for (const { min, max } of flightObstacleBounds) {
         if (altitude >= max.y && x >= min.x && x <= max.x && z >= min.z && z <= max.z) {
@@ -317,13 +322,62 @@ const hitsFlightObstacle = (start, end) => {
     ));
 };
 
+const hitsScenery = (start, end) => {
+    const direction = new THREE.Vector3().subVectors(end, start);
+    const distance = direction.length();
+    if (distance <= collisionEpsilon * 2) return false;
+    direction.multiplyScalar(1 / distance);
+
+    // These meshes are static after scenario loading. Use their boxes only to
+    // find candidates, never to declare a hit. Test both sides of actual faces.
+    const sweep = new THREE.Box3().setFromPoints([start, end]);
+    sweep.expandByVector(new THREE.Vector3(flightObstacleSidePadding,
+        flightObstacleOverheadPadding, flightObstacleSidePadding));
+    const candidates = collisionMeshes.filter(mesh => {
+        if (groundMeshes.includes(mesh)) return false;
+        let bounds = sceneryBounds.get(mesh);
+        if (!bounds) {
+            bounds = new THREE.Box3().setFromObject(mesh);
+            sceneryBounds.set(mesh, bounds);
+        }
+        return bounds.intersectsBox(sweep);
+    });
+    if (!candidates.length) return false;
+
+    const side = new THREE.Vector3(direction.z, 0, -direction.x);
+    if (side.lengthSq() < 1e-8) side.set(1, 0, 0);
+    side.normalize().multiplyScalar(flightObstacleSidePadding);
+    const origin = new THREE.Vector3();
+    const reverse = direction.clone().negate();
+    sceneryRaycaster.near = collisionEpsilon;
+    sceneryRaycaster.far = distance - collisionEpsilon;
+    // Sample the centre and sides of the drone, including its lower body and
+    // propeller height. Starting/ending exactly on a surface isn't penetration.
+    const intersects = (lateral, vertical, forward = 0) => {
+        const shift = point => origin.copy(point).addScaledVector(side, lateral)
+            .addScaledVector(extra, forward).setY(point.y + vertical);
+        sceneryRaycaster.set(shift(start), direction);
+        if (sceneryRaycaster.intersectObjects(candidates, false).length) return true;
+        sceneryRaycaster.set(shift(end), reverse);
+        return sceneryRaycaster.intersectObjects(candidates, false).length > 0;
+    };
+    const extra = new THREE.Vector3(0, 0, flightObstacleSidePadding);
+    for (const lateral of [0, -1, 1]) {
+        for (const vertical of [0, -collisionPadding, flightObstacleOverheadPadding]) {
+            if (intersects(lateral, vertical)) return true;
+        }
+    }
+    return Math.hypot(direction.x, direction.z) < 1e-4 &&
+        (intersects(0, 0, -1) || intersects(0, 0, 1));
+};
+
 const isClearFlightPath = (start, end) => {
-    if (hitsFlightObstacle(start, end)) return false;
+    if (hitsFlightObstacle(start, end) || hitsScenery(start, end)) return false;
     const steps = Math.min(256, Math.max(1, Math.ceil(start.distanceTo(end) / 4)));
     const point = new THREE.Vector3();
     for (let step = 1; step <= steps; step++) {
         point.lerpVectors(start, end, step / steps);
-        if (point.y < getSurfaceHeightAt(point.x, point.z) + collisionPadding - collisionEpsilon) {
+        if (point.y < getGroundHeightAt(point.x, point.z) + collisionPadding - collisionEpsilon) {
             return false;
         }
     }
@@ -454,8 +508,8 @@ const setDroneFlightPosition = (x, y, z) => {
         drone.flying &&
         !collisionEmergencyActive &&
         (y < minAltitude - collisionEpsilon ||
-            (flightObstacleBounds.length &&
-                hitsFlightObstacle(drone.mesh.position, flightPosition.set(x, safeY, z))))
+            hitsFlightObstacle(drone.mesh.position, flightPosition.set(x, safeY, z)) ||
+            hitsScenery(drone.mesh.position, flightPosition))
     ) {
         triggerCollisionEmergency();
         return false;
