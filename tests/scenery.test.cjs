@@ -195,3 +195,52 @@ test('scenery: empty space below a canopy is clear, solid faces still collide', 
     `);
     assert.equal(run('isClearFlightPath(v(-25,10,-15), v(25,10,-15))'), true);
 });
+
+test('campo: return exits the hangar horizontally and all legs are clear', () => {
+    const run = campoCollisionFixture();
+    assert.equal(run(`
+        const interior = new THREE.Vector3(115, 10, 100);
+        const home = new THREE.Vector3(0, 10, 0);
+        const path = getReturnPath(interior);
+        path.length >= 2 && path[0].y === interior.y &&
+            path[path.length - 1].equals(home) &&
+            path.every((point, index) => isClearFlightPath(index ? path[index-1] : interior, point))
+    `), true);
+});
+
+test('campo: tiny movements cannot cross the tower wall', () => {
+    const run = campoCollisionFixture();
+    run('const wallPoint = x => new THREE.Vector3(x, 15, 15);');
+    assert.equal(run('hitsScenery(wallPoint(-131.005), wallPoint(-130.995))'), true);
+    assert.equal(run('hitsScenery(wallPoint(-131.1), wallPoint(-130.999))'), true);
+    assert.equal(run('hitsScenery(wallPoint(-131), wallPoint(-130.995))'), true);
+    assert.equal(run('hitsScenery(wallPoint(-131), wallPoint(-131.005))'), false);
+    assert.equal(run('hitsScenery(wallPoint(-131.005), wallPoint(-131.002))'), false);
+    assert.equal(run('hitsScenery(wallPoint(-131.005), wallPoint(-131.005))'), false);
+});
+
+test('campo: the 101-step route beneath the tree stays clear at altitude 10', () => {
+    const { model: tree } = loadScenery({ model: 'albero.obj', material: 'albero.mtl' });
+    tree.position.set(50, 4, -50);
+    tree.scale.setScalar(4);
+    tree.updateMatrixWorld(true);
+    const run = campoCollisionFixture({ tree });
+    run('collectCollisionMeshes(tree);');
+    assert.equal(run(`
+        isClearFlightPath(new THREE.Vector3(77, 10, 0), new THREE.Vector3(77, 10, -101))
+    `), true);
+});
+
+function campoCollisionFixture(extra = {}) {
+    const { model } = loadScenery({ model: 'details-campo.obj', material: 'scenery.mtl' });
+    const ctx = vm.createContext({ THREE, model, console, localStorage: { getItem: () => null }, window: {}, ...extra });
+    vm.runInContext(fs.readFileSync(path.join(root, 'js', 'drone-commands.js'), 'utf8'), ctx);
+    vm.runInContext(`
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000));
+        ground.rotation.x = -Math.PI / 2;
+        registerGroundMesh(ground);
+        registerCollisionMesh(ground);
+        collectCollisionMeshes(model);
+    `, ctx);
+    return script => vm.runInContext(script, ctx);
+}

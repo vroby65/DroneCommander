@@ -325,7 +325,7 @@ const hitsFlightObstacle = (start, end) => {
 const hitsScenery = (start, end) => {
     const direction = new THREE.Vector3().subVectors(end, start);
     const distance = direction.length();
-    if (distance <= collisionEpsilon * 2) return false;
+    if (distance === 0) return false;
     direction.multiplyScalar(1 / distance);
 
     // These meshes are static after scenario loading. Use their boxes only to
@@ -349,17 +349,24 @@ const hitsScenery = (start, end) => {
     side.normalize().multiplyScalar(flightObstacleSidePadding);
     const origin = new THREE.Vector3();
     const reverse = direction.clone().negate();
-    sceneryRaycaster.near = collisionEpsilon;
-    sceneryRaycaster.far = distance - collisionEpsilon;
+    // Keep endpoint contact tolerance proportional to the segment. An absolute
+    // margin would discard every crossing made in sufficiently short frames.
+    const edgeTolerance = Math.min(1e-7, distance * 1e-6);
+    sceneryRaycaster.near = 0;
+    sceneryRaycaster.far = distance;
     // Sample the centre and sides of the drone, including its lower body and
     // propeller height. Starting/ending exactly on a surface isn't penetration.
     const intersects = (lateral, vertical, forward = 0) => {
         const shift = point => origin.copy(point).addScaledVector(side, lateral)
             .addScaledVector(extra, forward).setY(point.y + vertical);
         sceneryRaycaster.set(shift(start), direction);
-        if (sceneryRaycaster.intersectObjects(candidates, false).length) return true;
+        // An inward hit at the start also matters: the previous frame may have
+        // stopped exactly on the wall. A hit only at the destination is contact.
+        if (sceneryRaycaster.intersectObjects(candidates, false)
+            .some(hit => hit.distance < distance - edgeTolerance)) return true;
         sceneryRaycaster.set(shift(end), reverse);
-        return sceneryRaycaster.intersectObjects(candidates, false).length > 0;
+        return sceneryRaycaster.intersectObjects(candidates, false)
+            .some(hit => hit.distance > edgeTolerance && hit.distance < distance - edgeTolerance);
     };
     const extra = new THREE.Vector3(0, 0, flightObstacleSidePadding);
     for (const lateral of [0, -1, 1]) {
@@ -384,37 +391,7 @@ const isClearFlightPath = (start, end) => {
     return true;
 };
 
-const getReturnPath = position => {
-    const target = new THREE.Vector3(0, Math.max(defaultFlightAltitude, getSafeAltitudeAt(0, 0)), 0);
-    if (isClearFlightPath(position, target)) return [target];
-
-    const { x, y, z } = position;
-    const overhead = new THREE.Box3();
-    for (const bounds of flightObstacleBounds) {
-        const { min, max } = bounds;
-        if (min.y > y && x >= min.x && x <= max.x && z >= min.z && z <= max.z) {
-            overhead.union(bounds);
-        }
-    }
-
-    const path = [];
-    let departure = position;
-    if (!overhead.isEmpty()) {
-        // Leave a gate or tunnel at the current altitude before climbing.
-        const exits = [
-            new THREE.Vector3(overhead.min.x - 1, y, z),
-            new THREE.Vector3(overhead.max.x + 1, y, z),
-            new THREE.Vector3(x, y, overhead.min.z - 1),
-            new THREE.Vector3(x, y, overhead.max.z + 1)
-        ];
-        exits.sort((a, b) => a.distanceToSquared(position) - b.distanceToSquared(position) ||
-            a.distanceToSquared(target) - b.distanceToSquared(target));
-        departure = exits.find(exit => getSafeAltitudeAt(exit.x, exit.z) <= exit.y &&
-            isClearFlightPath(position, exit));
-        if (!departure) return [target];
-        path.push(departure);
-    }
-
+const getClearReturnCruise = (departure, target) => {
     // Use the horizontal route to find which scenery needs to be cleared.
     const route = new THREE.Ray(departure.clone(), target.clone().sub(departure).setY(0));
     const routeLengthSquared = route.direction.lengthSq();
@@ -440,8 +417,45 @@ const getReturnPath = position => {
             cruiseAltitude = Math.max(cruiseAltitude, bounds.max.y + collisionEpsilon);
         }
     }
-    path.push(departure.clone().setY(cruiseAltitude), target.clone().setY(cruiseAltitude), target);
+    const waypoints = [departure.clone().setY(cruiseAltitude),
+        target.clone().setY(cruiseAltitude), target];
+    let last = departure;
+    const path = [];
+    for (const point of waypoints) {
+        if (last.distanceToSquared(point) < 1e-12) continue;
+        if (!isClearFlightPath(last, point)) return null;
+        path.push(point);
+        last = point;
+    }
     return path;
+};
+
+const getReturnPath = position => {
+    const target = new THREE.Vector3(0, Math.max(defaultFlightAltitude, getSafeAltitudeAt(0, 0)), 0);
+    if (isClearFlightPath(position, target)) return [target];
+
+    const cruise = getClearReturnCruise(position, target);
+    if (cruise) return cruise;
+
+    // A clear climb cannot be assumed under ordinary scenery (e.g. a hangar)
+    // or intentional training obstacles. Look for an exit at the current
+    // altitude before climbing. Check every leg before returning a route.
+    const towardBase = Math.atan2(target.z - position.z, target.x - position.x);
+    const headings = [0, 1, -1, 2, -2, 3, -3, 4]
+        .map(turn => towardBase + turn * Math.PI / 4);
+    for (const distance of [12, 24, 48, 96, 192, 384]) {
+        for (const angle of headings) {
+            const exit = new THREE.Vector3(position.x + Math.cos(angle) * distance,
+                position.y, position.z + Math.sin(angle) * distance);
+            if (!isClearFlightPath(position, exit)) continue;
+            if (isClearFlightPath(exit, target)) return [exit, target];
+            const exitCruise = getClearReturnCruise(exit, target);
+            if (exitCruise) return [exit, ...exitCruise];
+        }
+    }
+
+    console.warn('Return to base: no clear route found; the drone is holding position');
+    return [];
 };
 
 const rememberSafeDronePosition = () => {
