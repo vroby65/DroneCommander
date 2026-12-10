@@ -4,6 +4,9 @@
 // Shared application and simulation state
 let scene;
 let camera;
+let orbitCamera;
+let planCamera;
+let planViewRadius = 150;
 let renderer;
 let droneCamera;
 let droneCameraRenderTarget;
@@ -860,7 +863,10 @@ const initThree = () => {
     scene = new THREE.Scene();
     scene.fog = new THREE.Fog(0x87ceeb, 200, 2500);
     scene.background = new THREE.Color(0x87ceeb);
-    camera = new THREE.PerspectiveCamera(75, 4 / 3, 0.1, 1000000);
+    orbitCamera = new THREE.PerspectiveCamera(75, 4 / 3, 0.1, 1000000);
+    planCamera = new THREE.OrthographicCamera(-200, 200, 150, -150, 0.1, 1000000);
+    planCamera.up.set(-1, 0, 0);
+    camera = orbitCamera;
     camera.position.set(4, 0, 4);
     cameraAngle.x = Math.PI / 2;
     renderer = new THREE.WebGLRenderer({
@@ -2146,11 +2152,19 @@ const cancelDroneVideoRecording = () => {
 };
 
 
-// Render loop
-const animate = () => {
-    requestAnimationFrame(animate);
-    if (drone && drone.mesh) {
-        enforceTerrainCollision();
+// Main viewer presets; the on-board camera is independent.
+const updateMainCameraPose = () => {
+    if (!camera || !drone || !drone.mesh) return;
+    if (camera === planCamera) {
+        const halfWidth = planViewRadius * orbitCamera.aspect;
+        camera.left = -halfWidth;
+        camera.right = halfWidth;
+        camera.top = planViewRadius;
+        camera.bottom = -planViewRadius;
+        camera.updateProjectionMatrix();
+        camera.position.copy(drone.mesh.position);
+        camera.position.y += 1000;
+    } else {
         const offset = cameraOffset.clone();
         const spherical = new THREE.Spherical().setFromVector3(offset);
         spherical.theta += cameraAngle.x;
@@ -2158,7 +2172,33 @@ const animate = () => {
         spherical.phi = Math.max(THREE.MathUtils.degToRad(10), Math.min(THREE.MathUtils.degToRad(85), spherical.phi));
         offset.setFromSpherical(spherical);
         camera.position.copy(drone.mesh.position).add(offset);
-        camera.lookAt(drone.mesh.position);
+    }
+    camera.lookAt(drone.mesh.position);
+    camera.updateMatrixWorld(true);
+};
+
+// 1 = default orbit, 2 = plan, 3–6 = four cardinal side views.
+const setCameraView = preset => {
+    if (!orbitCamera || !planCamera) return;
+    if (preset === 2) {
+        camera = planCamera;
+    } else {
+        camera = orbitCamera;
+        const angles = {1: Math.PI / 2, 3: Math.PI / 2, 4: Math.PI,
+            5: -Math.PI / 2, 6: 0};
+        cameraAngle.x = angles[preset];
+        cameraAngle.y = preset === 1 ? 0 :
+            THREE.MathUtils.degToRad(85) - new THREE.Spherical().setFromVector3(cameraOffset).phi;
+    }
+    updateMainCameraPose();
+};
+
+// Render loop
+const animate = () => {
+    requestAnimationFrame(animate);
+    if (drone && drone.mesh) {
+        enforceTerrainCollision();
+        updateMainCameraPose();
 
         updateDroneCameraPose();
         updateDroneGuides();
@@ -2192,7 +2232,14 @@ const animate = () => {
     renderer.setRenderTarget(null);
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, viewportWidth, viewportHeight);
-    renderer.render(scene, camera);
+    const mainViewFog = scene.fog;
+    // A map view must remain readable regardless of its virtual camera height.
+    if (camera === planCamera) scene.fog = null;
+    try {
+        renderer.render(scene, camera);
+    } finally {
+        scene.fog = mainViewFog;
+    }
     measurementRuler.render();
 
     if (showDroneCameraPreview) {
@@ -2240,7 +2287,7 @@ const resetScene = () => {
     drone.altitude = startAltitude;
     drone.direction = 0;
     drone.smoke = 0;
-    resetCameraView();
+    if (camera !== planCamera) resetCameraView();
     clearInterval(drone.propellerInterval);
     drone.propellerInterval = null;
     drone.flying = false;

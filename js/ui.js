@@ -274,9 +274,10 @@ webglContainer.addEventListener('contextmenu', e => e.preventDefault());
 webglContainer.addEventListener('mousedown', e => {
     if (e.button === 2) isRightMouseDown = true;
     if (e.button === 1) {
-        cameraAngle.x += Math.PI / 2;
+        if (camera === planCamera) setCameraView(1);
+        else cameraAngle.x += Math.PI / 2;
     }
-    if (e.button === 0 && !measurementRuler.isActive()) {
+    if (e.button === 0 && camera !== planCamera && !measurementRuler.isActive()) {
         camera.position.set(4, 0, 4);
         cameraAngle.x = Math.PI / 2;
         cameraAngle.y = 0;
@@ -295,7 +296,8 @@ document.addEventListener('mousemove', e => {
     const dx = e.clientX - prevMousePos.x;
     const dy = e.clientY - prevMousePos.y;
 
-    if (isRightMouseDown) {
+    if (isRightMouseDown && (dx || dy)) {
+        if (camera === planCamera) setCameraView(1);
         cameraAngle.x += dx * 0.01;
         cameraAngle.y = Math.min(Math.max(cameraAngle.y + dy * 0.01, -Math.PI / 2), Math.PI / 2);
     }
@@ -307,7 +309,12 @@ document.addEventListener('mousemove', e => {
 });
 webglContainer.addEventListener('wheel', e => {
     e.preventDefault();
-    const zoomFactor = 1 + e.deltaY * 0.001;
+    const zoomFactor = Math.max(0.1, 1 + e.deltaY * 0.001);
+    if (camera === planCamera) {
+        planViewRadius = Math.min(1000, Math.max(5, planViewRadius * zoomFactor));
+        updateMainCameraPose();
+        return;
+    }
     cameraOffset.multiplyScalar(zoomFactor);
 
     const minZoom = 5;
@@ -349,8 +356,9 @@ const updateWebGLCanvas = () => {
     droneCameraPanel.style.left = `${canvasLeft + 8}px`;
     droneCameraPanel.style.top = '8px';
 
-    camera.aspect = newWidth / newHeight;
-    camera.updateProjectionMatrix();
+    orbitCamera.aspect = newWidth / newHeight;
+    orbitCamera.updateProjectionMatrix();
+    updateMainCameraPose();
 };
 
 // Keep the on-board camera at the same 4:3 aspect ratio as the main 3D view.
@@ -389,6 +397,18 @@ window.addEventListener('resize', () => {
     resizeTimeout = setTimeout(updateViewerCanvases, 100);
 }, {
     passive: true
+});
+
+// Dedicated view shortcuts; ordinary Blockly flight keys remain available.
+document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.repeat || !event.shiftKey || event.ctrlKey ||
+        event.altKey || event.metaKey || event.isComposing || !orbitCamera) return;
+    if (event.target instanceof Element && event.target.closest(
+        'input, textarea, select, [contenteditable], .blocklyWidgetDiv, .blocklyDropDownDiv')) return;
+    const match = /^Digit([1-6])$/.exec(event.code);
+    if (!match) return;
+    event.preventDefault();
+    setCameraView(Number(match[1]));
 });
 
 // Keyboard state exposed to Blockly sensor blocks

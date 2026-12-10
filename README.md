@@ -84,15 +84,33 @@ The project tutorials cover getting started, flying around the metropolis, using
 Select **📏 (Ruler)** above the main 3D view to fix the simulated drone's current
 position as the origin. Click a terrain or scenery surface, then click further
 points to measure successive segments. The cyan marker previews the selected
-surface. The segment shows horizontal distance and signed height change in
-simulator steps (one step equals one scene unit); **Measurement details**
-includes straight-line 3D distance and deltas in the fixed scene axes.
+surface. The segment shows horizontal distance, absolute direction (degrees), and
+signed height change in simulator steps (one step equals one scene unit).
+**Measurement details** includes straight-line 3D distance and deltas in the
+fixed scene axes. Direction uses the same convention as the drone's direction
+block: 0° = −X, 90° = −Z, 180° = +X, 270° = +Z. A vertical-only segment
+has no horizontal direction (—).
 
 Select **📏** again or press Esc to stop selecting points and keep the
 measurements. Reactivating the ruler resumes the chain. **Undo point** removes
 the last segment; **Clear** starts over, and switching scenarios clears it.
 Right-drag and wheel zoom still control the main camera. The ruler neither
 changes the flight program nor checks whether a segment is flyable.
+
+## Main viewer keyboard shortcuts
+
+| Shortcut | View |
+| --- | --- |
+| Shift+1 | Default 3D orbit |
+| Shift+2 | Orthographic bird's-eye plan, 0° points up |
+| Shift+3 | From +X (toward 0°) |
+| Shift+4 | From −Z (toward 270°) |
+| Shift+5 | From −X (toward 180°) |
+| Shift+6 | From +Z (toward 90°) |
+
+The plan follows the drone, supports the ruler and mouse-wheel zoom, and stays
+active when starting or stopping a flight. Right-drag or middle-click returns
+to the 3D orbit. Shortcuts do not operate inside editable text fields.
 
 ## On-board Camera
 

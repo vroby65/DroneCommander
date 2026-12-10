@@ -75,9 +75,14 @@ const measurementRuler = (() => {
         const dx = to.x - from.x;
         const dy = to.y - from.y;
         const dz = to.z - from.z;
+        const horizontal = Math.hypot(dx, dz);
+        // Same absolute angle as the flight direction block: -X = 0°, -Z = 90°.
+        const bearing = horizontal < 1e-6 ? '—' :
+            (Math.round(normalizeDegrees(Math.atan2(-dz, -dx) * 180 / Math.PI) * 10) % 3600 / 10)
+                .toLocaleString(document.documentElement.lang || 'en', {maximumFractionDigits: 1}) + '°';
         return {
-            short: format(Math.hypot(dx, dz)) + '  /  ' + rise + ' ' + format(dy, true),
-            full: plan + ': ' + format(Math.hypot(dx, dz)) + ' · ' + length + ': ' +
+            short: format(horizontal) + '  /  ' + bearing + '  /  ' + rise + ' ' + format(dy, true),
+            full: plan + ': ' + format(horizontal) + ' · ∠ ' + bearing + ' · ' + length + ': ' +
                 format(Math.hypot(dx, dy, dz)) + ' · ΔX: ' + format(dx, true) +
                 ' · ΔZ: ' + format(dz, true) + ' · ' + rise + ': ' + format(dy, true)
         };
