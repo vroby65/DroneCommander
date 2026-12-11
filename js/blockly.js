@@ -1285,6 +1285,7 @@ const initBlockly = () => {
         }, ]
     };
     workspace = Blockly.inject('blocklyDiv', {
+        media: './libs/blockly-media/',
         toolbox,
         rtl: document.documentElement.dir === 'rtl',
         renderer: 'zelos',
