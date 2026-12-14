@@ -592,7 +592,6 @@ const applyGraphicsProfile = profileName => {
 
 
     refreshSceneGraphicsProfile();
-    updateSmokeLine();
     if (renderer) {
         updateWebGLCanvas();
         updateDroneCameraCanvas();
@@ -1753,74 +1752,95 @@ const initThree = () => {
     setupStatusInputs();
 };
 
-// Smoke trail and performance-mode ground guide
-let smokeTrail = [];
-let smokeLine = null;
+// Display-only smoke: soft red puffs in one instanced draw, in both cameras.
 const MAX_SMOKE_POINTS = 30000;
-const smokePositions = new Float32Array(MAX_SMOKE_POINTS * 3);
-const smokeBufferGeo = new THREE.BufferGeometry();
-smokeBufferGeo.setAttribute('position', new THREE.BufferAttribute(smokePositions, 3));
-smokeBufferGeo.setDrawRange(0, 0);
-const smokeLineMat = new THREE.LineBasicMaterial({
-    color: 0x2f3438,
+const SMOKE_SPACING = 1.65;
+const smokePositions = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SMOKE_POINTS * 3), 3);
+smokePositions.setUsage(THREE.DynamicDrawUsage);
+const smokeQuad = new THREE.PlaneBufferGeometry(2, 2);
+const smokeGeometry = new THREE.InstancedBufferGeometry();
+smokeGeometry.index = smokeQuad.index;
+smokeGeometry.setAttribute('position', smokeQuad.attributes.position);
+smokeGeometry.setAttribute('puffCenter', smokePositions);
+smokeGeometry.instanceCount = 0;
+const smokeMaterial = new THREE.ShaderMaterial({
     transparent: true,
-    opacity: 0.9,
+    depthWrite: false,
+    vertexShader: `
+        attribute vec3 puffCenter;
+        varying vec2 cloudUV;
+        varying float seed;
+        void main() {
+            cloudUV = position.xy;
+            seed = fract(sin(dot(puffCenter, vec3(12.9898, 41.473, 78.233))) * 43758.5453);
+            vec4 center = modelViewMatrix * vec4(puffCenter, 1.0);
+            center.xy += position.xy * vec2(4.0, 4.4) * (0.82 + seed * 0.30);
+            gl_Position = projectionMatrix * center;
+        }`,
+    fragmentShader: `
+        varying vec2 cloudUV;
+        varying float seed;
+        void main() {
+            vec2 uv = cloudUV;
+            float mottle = sin(uv.x * 13.0 + uv.y * 8.0 + seed * 15.0) *
+                           sin(uv.x * 4.0 - uv.y * 14.0 - seed * 9.0);
+            float r = length(uv) + 0.11 * mottle;
+            float density = (1.0 - smoothstep(0.24, 0.97, r)) * (0.49 + 0.17 * mottle);
+            vec3 red = mix(vec3(0.76, 0.015, 0.04), vec3(1.0, 0.19, 0.15), 0.50 + 0.50 * mottle);
+            gl_FragColor = vec4(red, density);
+        }`
 });
+let smokeCloud = null;
+let lastSmokeSample = null;
+let smokeCount = 0;
+const smokePoint = new THREE.Vector3();
+const smokeBetween = new THREE.Vector3();
 
 function clearSmokeTrail() {
-    if (smokeLine) {
-        scene.remove(smokeLine);
-        smokeLine = null;
+    if (smokeCloud) {
+        scene.remove(smokeCloud);
+        smokeCloud = null;
     }
-    smokeTrail = [];
+    smokeCount = 0;
+    lastSmokeSample = null;
     lastSmokeTime = 0;
-    smokeBufferGeo.setDrawRange(0, 0);
-}
-
-function updateSmokeLine() {
-    // Update one shared geometry instead of allocating a new line for every point.
-    if (smokeTrail.length < 2) {
-        smokeBufferGeo.setDrawRange(0, 0);
-        return;
-    }
-
-    const count = Math.min(smokeTrail.length, MAX_SMOKE_POINTS);
-    const offset = smokeTrail.length > MAX_SMOKE_POINTS ?
-        smokeTrail.length - MAX_SMOKE_POINTS :
-        0;
-
-    for (let i = 0; i < count; i++) {
-        const p = smokeTrail[offset + i];
-        smokePositions[i * 3] = p.x;
-        smokePositions[i * 3 + 1] = p.y;
-        smokePositions[i * 3 + 2] = p.z;
-    }
-    smokeBufferGeo.attributes.position.needsUpdate = true;
-    smokeBufferGeo.setDrawRange(0, count);
-
-    if (!smokeLine) {
-        smokeLine = new THREE.Line(smokeBufferGeo, smokeLineMat);
-        smokeLine.frustumCulled = false;
-        smokeLine.userData.type = 'keep';
-        smokeLine.userData.noCollision = true;
-        smokeLine.userData.noShadow = true;
-        scene.add(smokeLine);
-    }
+    smokeGeometry.instanceCount = 0;
 }
 
 function addSmokePoint(position) {
-    if (smokeTrail.length >= MAX_SMOKE_POINTS) return;
+    if (smokeCount >= MAX_SMOKE_POINTS) return;
     const now = performance.now();
     if (now - lastSmokeTime < activeGraphicsProfile.smokeInterval) return;
 
-    const point = position.clone();
-    point.y = Math.max(point.y - 0.25, getGroundHeightAt(point.x, point.z) + 0.2);
-    const previous = smokeTrail[smokeTrail.length - 1];
-    if (previous && previous.distanceTo(point) < 0.2) return;
+    smokePoint.copy(position);
+    smokePoint.y = Math.max(smokePoint.y - 0.25, getGroundHeightAt(smokePoint.x, smokePoint.z) + 0.2);
+    const distance = lastSmokeSample ? lastSmokeSample.distanceTo(smokePoint) : 0;
+    if (lastSmokeSample && distance < SMOKE_SPACING) return;
 
+    const start = smokeCount;
+    const steps = Math.min(32, Math.max(1, Math.ceil(distance / SMOKE_SPACING)), MAX_SMOKE_POINTS - start);
+    for (let i = 1; i <= steps; i++) {
+        const p = lastSmokeSample ? smokeBetween.lerpVectors(lastSmokeSample, smokePoint, i / steps) : smokePoint;
+        smokePositions.setXYZ(smokeCount++, p.x, p.y, p.z);
+    }
     lastSmokeTime = now;
-    smokeTrail.push(point);
-    updateSmokeLine();
+    if (!lastSmokeSample) lastSmokeSample = new THREE.Vector3();
+    lastSmokeSample.copy(smokePoint);
+    // Include any writes waiting for a GPU upload (for example during an offscreen render).
+    const range = smokePositions.updateRange;
+    range.offset = range.count < 0 ? start * 3 : Math.min(range.offset, start * 3);
+    range.count = smokeCount * 3 - range.offset;
+    smokePositions.needsUpdate = true;
+    smokeGeometry.instanceCount = smokeCount;
+
+    if (!smokeCloud) {
+        smokeCloud = new THREE.Mesh(smokeGeometry, smokeMaterial);
+        smokeCloud.frustumCulled = false;
+        smokeCloud.userData.type = 'keep';
+        smokeCloud.userData.noCollision = true;
+        smokeCloud.userData.noShadow = true;
+        scene.add(smokeCloud);
+    }
 }
 
 function createDroneGuides() {
@@ -2210,11 +2230,11 @@ const animate = () => {
             directionalLight.target.updateMatrixWorld();
         }
 
-        if (drone.smoke) {
-            if (drone.flying && drone.mesh) {
-                const pos = drone.mesh.position.clone();
-                addSmokePoint(pos);
-            }
+        if (drone.smoke && drone.flying) {
+            addSmokePoint(drone.mesh.position);
+        } else {
+            // Do not fill the gap when smoke is turned back on.
+            lastSmokeSample = null;
         }
     }
     const viewportWidth = renderer.domElement.clientWidth;

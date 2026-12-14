@@ -86,8 +86,11 @@ position as the origin. Click a terrain or scenery surface, then click further
 points to measure successive segments. The cyan marker previews the selected
 surface. The segment shows horizontal distance, absolute direction (degrees), and
 signed height change in simulator steps (one step equals one scene unit).
-**Measurement details** includes straight-line 3D distance and deltas in the
-fixed scene axes. Direction uses the same convention as the drone's direction
+**Measurement details** includes straight-line 3D distance, deltas in the
+fixed scene axes, and the shortest relative turn (right/left) for each leg.
+The first horizontal leg is compared with the drone heading captured when
+you start the ruler. Later legs use the last horizontal bearing; vertical
+legs have no turn and do not reset the reference. Direction uses the same convention as the drone's direction
 block: 0° = −X, 90° = −Z, 180° = +X, 270° = +Z. A vertical-only segment
 has no horizontal direction (—).
 

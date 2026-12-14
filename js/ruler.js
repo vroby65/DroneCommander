@@ -38,9 +38,22 @@ const measurementRuler = (() => {
         ko: ['걸음', '걸음'],
         ja: ['歩', '歩']
     };
+    const turns = {
+        en: ['Turn from previous leg', 'right', 'left', 'straight', 'U-turn', 'Turn from starting heading'],
+        it: ['Svolta dal tratto precedente', 'a destra', 'a sinistra', 'dritto', 'inversione', 'Svolta dall’orientamento di partenza'],
+        fr: ['Virage depuis le segment précédent', 'à droite', 'à gauche', 'tout droit', 'demi-tour', 'Virage depuis le cap de départ'],
+        de: ['Drehung zum vorherigen Abschnitt', 'nach rechts', 'nach links', 'geradeaus', 'Kehrtwende', 'Drehung ab Startausrichtung'],
+        es: ['Giro desde el tramo anterior', 'a la derecha', 'a la izquierda', 'recto', 'media vuelta', 'Giro desde el rumbo inicial'],
+        pt: ['Virada desde o trecho anterior', 'à direita', 'à esquerda', 'em frente', 'meia-volta', 'Virada desde a direção inicial'],
+        ar: ['الانعطاف من المقطع السابق', 'يمينًا', 'يسارًا', 'مستقيمًا', 'انعطاف للخلف', 'الانعطاف من الاتجاه الابتدائي'],
+        zh: ['相对上一段转向', '向右', '向左', '直行', '掉头', '相对起始朝向转向'],
+        ko: ['이전 구간 기준 회전', '오른쪽', '왼쪽', '직진', '유턴', '출발 방향 기준 회전'],
+        ja: ['前区間からの旋回', '右', '左', '直進', 'Uターン', '開始時の向きからの旋回']
+    };
     let canvas;
     let active = false;
     let points = [];
+    let startBearing = null;
     let segments = [];
     let press = null;
     let preview = null;
@@ -70,21 +83,44 @@ const measurementRuler = (() => {
             new Intl.NumberFormat(lang).format(rounded) + ' ' + unit;
     }
 
-    function describe(from, to) {
+    function getBearing(from, to) {
+        const dx = to.x - from.x;
+        const dz = to.z - from.z;
+        // Same absolute angle as the flight direction block: -X = 0°, -Z = 90°.
+        return Math.hypot(dx, dz) < 1e-6 ? null :
+            normalizeDegrees(Math.atan2(-dz, -dx) * 180 / Math.PI);
+    }
+
+    function degrees(value) {
+        return value.toLocaleString(document.documentElement.lang || 'en', {maximumFractionDigits: 1}) + '°';
+    }
+
+    function describeTurn(previous, current, fromStart) {
+        const [legLabel, right, left, straight, reverse, startLabel] =
+            turns[document.documentElement.lang.split('-')[0]] || turns.en;
+        const label = fromStart ? startLabel : legLabel;
+        if (previous === null || current === null) return label + ': —';
+        const delta = getShortestAngleDelta(previous, current);
+        const magnitude = Math.round(Math.abs(delta) * 10) / 10;
+        const direction = magnitude === 0 ? straight : magnitude === 180 ? reverse : delta > 0 ? right : left;
+        return label + ': ' + degrees(magnitude) + ' ' + direction;
+    }
+
+    function describe(from, to, previous, fromStart) {
         const [, , , , plan, rise, length] = words();
         const dx = to.x - from.x;
         const dy = to.y - from.y;
         const dz = to.z - from.z;
         const horizontal = Math.hypot(dx, dz);
-        // Same absolute angle as the flight direction block: -X = 0°, -Z = 90°.
-        const bearing = horizontal < 1e-6 ? '—' :
-            (Math.round(normalizeDegrees(Math.atan2(-dz, -dx) * 180 / Math.PI) * 10) % 3600 / 10)
-                .toLocaleString(document.documentElement.lang || 'en', {maximumFractionDigits: 1}) + '°';
+        const angle = getBearing(from, to);
+        const bearing = angle === null ? '—' : degrees(Math.round(angle * 10) % 3600 / 10);
         return {
+            angle,
             short: format(horizontal) + '  /  ' + bearing + '  /  ' + rise + ' ' + format(dy, true),
             full: plan + ': ' + format(horizontal) + ' · ∠ ' + bearing + ' · ' + length + ': ' +
                 format(Math.hypot(dx, dy, dz)) + ' · ΔX: ' + format(dx, true) +
-                ' · ΔZ: ' + format(dz, true) + ' · ' + rise + ': ' + format(dy, true)
+                ' · ΔZ: ' + format(dz, true) + ' · ' + rise + ': ' + format(dy, true) +
+                ' · ' + describeTurn(previous, angle, fromStart)
         };
     }
 
@@ -101,17 +137,30 @@ const measurementRuler = (() => {
         clear.disabled = !points.length;
         details.hidden = points.length < 2;
         if (canvas) canvas.classList.toggle('ruler-active', active);
+        let previous = startBearing;
+        let fromStart = true;
         segments.forEach((segment, i) => {
-            const description = describe(points[i], points[i + 1]);
+            const description = describe(points[i], points[i + 1], previous, fromStart);
+            // A vertical leg has no bearing and does not change the last horizontal heading.
+            if (description.angle !== null) {
+                previous = description.angle;
+                fromStart = false;
+            }
             segment.label.textContent = (i + 1) + ': ' + description.short;
             segment.row.textContent = description.full;
         });
     }
 
+    function captureStart() {
+        points.push(drone.mesh.position.clone());
+        // The direction shown in the simulator reverses the internal yaw sign.
+        startBearing = normalizeDegrees(-drone.direction);
+    }
+
     function setActive(next) {
         if (next && (!canvas || !drone || !drone.mesh)) return;
         active = next;
-        if (active && !points.length) points.push(drone.mesh.position.clone());
+        if (active && !points.length) captureStart();
         press = preview = pointer = null;
         hovering = false;
         previewDot.style.display = 'none';
@@ -127,7 +176,9 @@ const measurementRuler = (() => {
 
     function clearPoints() {
         while (segments.length) removeSegment();
-        points = active && drone && drone.mesh ? [drone.mesh.position.clone()] : [];
+        points = [];
+        startBearing = null;
+        if (active && drone && drone.mesh) captureStart();
         press = preview = pointer = null;
         hovering = false;
         details.open = false;
