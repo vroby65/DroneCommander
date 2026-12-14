@@ -1754,7 +1754,7 @@ const initThree = () => {
 
 // Display-only smoke: soft red puffs in one instanced draw, in both cameras.
 const MAX_SMOKE_POINTS = 30000;
-const SMOKE_SPACING = 1.65;
+const SMOKE_SPACING = 0.55;
 const smokePositions = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SMOKE_POINTS * 3), 3);
 smokePositions.setUsage(THREE.DynamicDrawUsage);
 const smokeQuad = new THREE.PlaneBufferGeometry(2, 2);
@@ -1774,7 +1774,7 @@ const smokeMaterial = new THREE.ShaderMaterial({
             cloudUV = position.xy;
             seed = fract(sin(dot(puffCenter, vec3(12.9898, 41.473, 78.233))) * 43758.5453);
             vec4 center = modelViewMatrix * vec4(puffCenter, 1.0);
-            center.xy += position.xy * vec2(4.0, 4.4) * (0.82 + seed * 0.30);
+            center.xy += position.xy * (vec2(4.0, 4.4) / 3.0) * (0.82 + seed * 0.30);
             gl_Position = projectionMatrix * center;
         }`,
     fragmentShader: `
@@ -1818,7 +1818,7 @@ function addSmokePoint(position) {
     if (lastSmokeSample && distance < SMOKE_SPACING) return;
 
     const start = smokeCount;
-    const steps = Math.min(32, Math.max(1, Math.ceil(distance / SMOKE_SPACING)), MAX_SMOKE_POINTS - start);
+    const steps = Math.min(64, Math.max(1, Math.ceil(distance / SMOKE_SPACING)), MAX_SMOKE_POINTS - start);
     for (let i = 1; i <= steps; i++) {
         const p = lastSmokeSample ? smokeBetween.lerpVectors(lastSmokeSample, smokePoint, i / steps) : smokePoint;
         smokePositions.setXYZ(smokeCount++, p.x, p.y, p.z);
