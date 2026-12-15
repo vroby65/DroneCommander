@@ -25,7 +25,7 @@ No build step or package installation is required. Serve the repository with
   `models/scenery.mtl`. Edit the generator and run `python3 tools/build-scenery.py`
   rather than hand-editing generated vertices. No external Python dependencies.
 
-Run `node --test tests/*.test.cjs` for scenery and ruler validation. Tests use the
+Run `node --test tests/*.test.cjs` for scenery, ruler, and smoke validation. Tests use the
 bundled Three.js loaders to check assets, materials, geometry size, clearance
 at takeoff, and flight through the training course. For manual verification,
 load `examples/campo-di-volo.xml` in Campo di volo, switch through all four scenarios,

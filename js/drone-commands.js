@@ -135,6 +135,7 @@ const graphicsProfiles = {
 };
 let graphicsProfileName = localStorage.getItem('graphicsProfile') || 'balanced';
 let activeGraphicsProfile = graphicsProfiles[graphicsProfileName] || graphicsProfiles.balanced;
+const launchPadHeight = 0.3;
 const collisionPadding = 1.4;
 const collisionEpsilon = 0.01;
 const collisionLandingDuration = 300;
@@ -969,7 +970,9 @@ const initThree = () => {
             });
             const plane = new THREE.Mesh(new THREE.PlaneGeometry(16, 16, 1, 1), planeMaterial);
             plane.rotation.x = -Math.PI / 2;
-            plane.position.y = 0.3;
+            plane.position.y = launchPadHeight;
+            // Composite the transparent pad before the smoke over its center.
+            plane.renderOrder = -1;
             plane.userData.measureSurface = true;
             plane.receiveShadow = activeGraphicsProfile.shadows;
             registerCollisionMesh(plane);
@@ -1098,6 +1101,7 @@ const initThree = () => {
             if (!this.flying) {
                 return addCommand(next => {
                     this.flying = true;
+                    if (this.smoke) startLaunchPadSmoke(this.mesh.position);
                     playDroneSound();
                     const startAltitude = this.altitude;
                     this.propellerInterval = setInterval(
@@ -1807,6 +1811,15 @@ function clearSmokeTrail() {
     smokeGeometry.instanceCount = 0;
 }
 
+function startLaunchPadSmoke(position) {
+    // Anchor a launch from the center of the pad before the first rendered frame.
+    // Taking off elsewhere or enabling smoke in midair keeps the normal emitter.
+    if (Math.hypot(position.x, position.z) > 0.05) return;
+    lastSmokeSample = null;
+    smokePoint.set(0, launchPadHeight + 0.05, 0);
+    recordSmokeSample(performance.now());
+}
+
 function addSmokePoint(position) {
     if (smokeCount >= MAX_SMOKE_POINTS) return;
     const now = performance.now();
@@ -1814,6 +1827,11 @@ function addSmokePoint(position) {
 
     smokePoint.copy(position);
     smokePoint.y = Math.max(smokePoint.y - 0.25, getGroundHeightAt(smokePoint.x, smokePoint.z) + 0.2);
+    recordSmokeSample(now);
+}
+
+function recordSmokeSample(now) {
+    if (smokeCount >= MAX_SMOKE_POINTS) return;
     const distance = lastSmokeSample ? lastSmokeSample.distanceTo(smokePoint) : 0;
     if (lastSmokeSample && distance < SMOKE_SPACING) return;
 

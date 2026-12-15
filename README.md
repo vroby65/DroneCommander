@@ -39,6 +39,8 @@ https://vroby65.github.io/DroneCommander/
 
 ### Speed And Smoke Trail
 
+When smoke is enabled before takeoff, the trail starts at the visible center of the launch pad.
+
 ![Speed and smoke trail program](screenshots/smoke-flight.png)
 
 ## Run Locally
